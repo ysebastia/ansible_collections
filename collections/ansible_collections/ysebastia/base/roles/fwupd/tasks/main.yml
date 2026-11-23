@@ -1,0 +1,6 @@
+---
+- name: Configure FWUPD if enable_base_fwupd is defined
+  ansible.builtin.include_tasks: "{{ ansible_action }}.yml"
+  when:
+    - enable_base_fwupd | bool
+    - ansible_action in ['converge', 'cleanup']

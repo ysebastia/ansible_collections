@@ -1,0 +1,19 @@
+---
+# fwupd-refresh.service runs `fwupdmgr refresh` as the dynamic user
+# "fwupd-refresh", outside any session: polkit then applies allow_any=auth_admin
+# to org.freedesktop.fwupd.refresh-remote and the service fails with "Failed to
+# obtain auth" (seen on RHEL 10). The rule grants that single action to that user.
+- name: Check whether fwupd-refresh.service exists
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/system/fwupd-refresh.service
+  register: fwupd_refresh_unit
+
+- name: Allow fwupd-refresh to refresh the metadata
+  become: true
+  ansible.builtin.copy:
+    src: files/etc/polkit-1/rules.d/50-fwupd-refresh.rules
+    dest: /etc/polkit-1/rules.d/50-fwupd-refresh.rules
+    owner: root
+    group: root
+    mode: "0644"
+  when: fwupd_refresh_unit.stat.exists
