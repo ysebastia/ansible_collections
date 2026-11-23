@@ -8,10 +8,14 @@ Format = text
 Encode = none
 MailTo = root
 MailFrom = Logwatch
+{% if logwatch_frequency == 'weekly' %}
+Range = "between -7 days and -1 days"
+{% else %}
 Range = yesterday
+{% endif %}
 Detail = {{ logwatch_detail | default('Low') }}
 Service = All
-{% for service in logwatch_service_to_remove | default([]) %}
+{% for service in logwatch_service_to_remove %}
 Service = "-{{ service }}"
 {% endfor %}
 mailer = "/usr/sbin/sendmail -t"

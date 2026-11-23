@@ -8,6 +8,8 @@ Configure Logwatch
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [enable_base_logwatch](#enable_base_logwatch)
+  - [logwatch_frequency](#logwatch_frequency)
+  - [logwatch_service_to_remove](#logwatch_service_to_remove)
 - [Dependencies](#dependencies)
 - [License](#license)
 - [Author](#author)
@@ -34,6 +36,22 @@ ansible_action: converge
 
 ```YAML
 enable_base_logwatch: true
+```
+
+### logwatch_frequency
+
+#### Default value
+
+```YAML
+logwatch_frequency: daily
+```
+
+### logwatch_service_to_remove
+
+#### Default value
+
+```YAML
+logwatch_service_to_remove: []
 ```
 
 ## Dependencies
