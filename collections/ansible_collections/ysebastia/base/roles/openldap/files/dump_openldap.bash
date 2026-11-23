@@ -10,7 +10,6 @@ do
         /usr/bin/systemctl stop slapd
         slapcat -b "${base}" | bzip2 -c -9 > "${file}"
         /usr/bin/systemctl start slapd
-        ls -sh "${file}"
 done;
 
 find "${path_backup}" -type f -mtime +365 -delete
