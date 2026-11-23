@@ -6,6 +6,8 @@ backuppc_directory_share: /usr/share/backuppc
 backuppc_domain_name: "{{ ansible_facts.domain }}"
 backuppc_httpd_vhost_directory: /etc/apache2/sites-enabled/
 backuppc_mailadmin: "postmaster@{{ backuppc_domain_name }}"
+# Retired hosts (short name or full path): removed from the hosts file and
+# their directory under pc/ is deleted.
 backuppc_old_save: []
 backuppc_owner: "{{ ansible_user | default('root') }}"
 backuppc_serverhost: "{{ inventory_hostname_short }}"

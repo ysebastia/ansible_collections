@@ -64,10 +64,23 @@
     mode: "0755"
   notify:
     - Restart backuppc
-- name: Remove of backup directory with backuppc_old_save list
+# backuppc_old_save: retired hosts, as a short name (docker) or a full path
+# (/var/lib/backuppc/pc/docker). Both the host line and its directory are
+# removed: a directory left without its line is reported as "bogus" by the
+# daily admin mail, a line left without its directory is backed up again.
+- name: Remove retired hosts from the hosts file (backuppc_old_save)
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/backuppc/hosts
+    regexp: ^{{ item | basename }}\s
+    state: absent
+  with_items: "{{ backuppc_old_save }}"
+  notify:
+    - Restart backuppc
+- name: Remove backup directories of retired hosts (backuppc_old_save)
   become: true
   ansible.builtin.file:
-    path: "{{ backuppc_directory_backup }}/pc/{{ item }}"
+    path: "{{ backuppc_directory_backup }}/pc/{{ item | basename }}"
     state: absent
   with_items: "{{ backuppc_old_save }}"
   notify:
