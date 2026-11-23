@@ -1,0 +1,37 @@
+---
+- name: Ensure dnf-automatic is installed
+  become: true
+  ansible.builtin.dnf:
+    name: dnf-automatic
+
+# Only the managed options are written: the rest of the packaged
+# automatic.conf (comments, other sections) is left untouched.
+- name: Configure dnf-automatic
+  become: true
+  community.general.ini_file:
+    path: /etc/dnf/automatic.conf
+    section: "{{ item.section }}"
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    no_extra_spaces: false
+    mode: "0644"
+  loop:
+    - { section: commands, option: upgrade_type, value: "{{ dnf_automatic_upgrade_type }}" }
+    - { section: commands, option: download_updates, value: "yes" }
+    - { section: commands, option: apply_updates, value: "{{ 'yes' if dnf_automatic_apply_updates | bool else 'no' }}" }
+    - { section: commands, option: reboot, value: "{{ dnf_automatic_reboot }}" }
+    - { section: emitters, option: emit_via, value: "{{ dnf_automatic_emit_via }}" }
+    - { section: email, option: email_from, value: "{{ dnf_automatic_email_from }}" }
+    - { section: email, option: email_to, value: "{{ dnf_automatic_email_to }}" }
+    - { section: email, option: email_host, value: "{{ dnf_automatic_email_host }}" }
+  loop_control:
+    label: "{{ item.section }}.{{ item.option }}"
+
+# dnf-automatic.timer honours apply_updates; the -install/-download/-notifyonly
+# timers force their own behaviour, so only one timer is enabled.
+- name: Ensure dnf-automatic.timer is enabled
+  become: true
+  ansible.builtin.systemd_service:
+    name: dnf-automatic.timer
+    state: started
+    enabled: true

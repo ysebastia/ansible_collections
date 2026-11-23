@@ -1,0 +1,16 @@
+---
+ansible_action: converge
+enable_base_dnf_automatic: false
+# What dnf-automatic installs: "security" (security errata only) or "default"
+# (every available update).
+dnf_automatic_upgrade_type: security
+# false: download only, nothing is installed.
+dnf_automatic_apply_updates: true
+# Reboot after applying updates: never, when-changed or when-needed.
+dnf_automatic_reboot: never
+# How the report is sent: email (through the local MTA), stdio (journal only),
+# motd or command_email.
+dnf_automatic_emit_via: email
+dnf_automatic_email_from: "root@{{ ansible_facts.fqdn }}"
+dnf_automatic_email_to: root
+dnf_automatic_email_host: localhost
