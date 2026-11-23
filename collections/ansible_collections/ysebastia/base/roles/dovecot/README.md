@@ -7,6 +7,7 @@ Configure Dovecot
 - [Requirements](#requirements)
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
+  - [dovecot_global_sieve](#dovecot_global_sieve)
   - [dovecot_supported_os](#dovecot_supported_os)
   - [dovecot_syslog_facility](#dovecot_syslog_facility)
   - [dovecot_virtual_gid](#dovecot_virtual_gid)
@@ -34,6 +35,14 @@ Configure Dovecot
 
 ```YAML
 ansible_action: converge
+```
+
+### dovecot_global_sieve
+
+#### Default value
+
+```YAML
+dovecot_global_sieve: ''
 ```
 
 ### dovecot_supported_os

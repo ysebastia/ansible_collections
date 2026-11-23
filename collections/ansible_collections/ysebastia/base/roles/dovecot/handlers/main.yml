@@ -11,3 +11,7 @@
     name: rsyslog
     state: restarted
     enabled: true
+- name: Compile global sieve # noqa no-changed-when
+  become: true
+  become_user: "{{ dovecot_virtual_uid }}"
+  ansible.builtin.command: sievec {{ dovecot_virtual_mailbox_base }}/globalsieverc
