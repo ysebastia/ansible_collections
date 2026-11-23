@@ -5,7 +5,6 @@
     state: present
     username: "{{ redhat_user }}"
     password: "{{ redhat_pass }}"
-    auto_attach: true
     force_register: "{{ redhat_force_register | default(false) }}"
     server_proxy_hostname: "{{ redhat_subscription_server_proxy_hostname | default(omit) }}"
     server_proxy_port: "{{ redhat_subscription_server_proxy_port | default(omit) }}"
@@ -14,3 +13,34 @@
     - enable_repositories_redhat_subscription | bool
     - redhat_user is defined
     - redhat_user != None
+
+# insights-client.timer is enabled by the package but fails every day on hosts
+# never registered with `insights-client --register` ("not yet registered").
+# Registered hosts keep it.
+- name: Check Insights registration
+  ansible.builtin.stat:
+    path: /etc/insights-client/.registered
+  register: redhat_insights_registered
+  when:
+    - enable_repositories_redhat_subscription | bool
+    - redhat_insights_disable_unregistered | bool
+
+- name: Check whether insights-client.timer exists
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/system/insights-client.timer
+  register: redhat_insights_timer
+  when:
+    - enable_repositories_redhat_subscription | bool
+    - redhat_insights_disable_unregistered | bool
+
+- name: Disable insights-client.timer on unregistered hosts
+  become: true
+  ansible.builtin.systemd_service:
+    name: insights-client.timer
+    state: stopped
+    enabled: false
+  when:
+    - enable_repositories_redhat_subscription | bool
+    - redhat_insights_disable_unregistered | bool
+    - redhat_insights_timer.stat.exists
+    - not redhat_insights_registered.stat.exists

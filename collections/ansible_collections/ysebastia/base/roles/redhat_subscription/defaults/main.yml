@@ -3,3 +3,6 @@ enable_repositories_redhat_subscription: false
 redhat_user:
 redhat_pass:
 redhat_force_register: false
+# Stop and disable insights-client.timer on hosts not registered to Insights
+# (it only logs a failure every day there).
+redhat_insights_disable_unregistered: true
