@@ -35,41 +35,48 @@
           - (git_repositories_verify_cred.content | b64decode) == git_repositories_verify_cred_expected
       no_log: true
 
-- name: Read repository state
+- name: Read repository configuration
   become: true
   become_user: "{{ git_repositories_user.name }}"
-  ansible.builtin.shell: |
-    set -euo pipefail
-    cd "{{ git_repositories_home }}/{{ item.dest }}"
-    git config --local --list
-    echo "HEAD=$(git rev-parse HEAD)"
-    {% if item.version is defined %}
-    echo "VERSION=$(git rev-parse --verify '{{ item.version }}^{commit}')"
-    {% endif %}
-  args:
-    executable: /bin/bash
+  community.general.git_config_info:
+    scope: local
+    path: "{{ git_repositories_home }}/{{ item.dest }}"
+  loop: "{{ git_repositories_user.repositories | default([]) }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  register: git_repositories_verify_config
+
+# Prints the HEAD commit, then the commit of the expected version if any.
+- name: Read checked-out and expected commits
+  become: true
+  become_user: "{{ git_repositories_user.name }}"
+  ansible.builtin.command:
+    argv: "{{ ['git', 'rev-parse', 'HEAD'] + ([item.version ~ '^{commit}'] if item.version is defined else []) }}"
+    chdir: "{{ git_repositories_home }}/{{ item.dest }}"
   environment:
     HOME: "{{ git_repositories_home }}"
   loop: "{{ git_repositories_user.repositories | default([]) }}"
   loop_control:
     label: "{{ item.dest }}"
-  register: git_repositories_verify_repos
+  register: git_repositories_verify_commits
   changed_when: false
 
-# Same merge as repository.yml; git config --list lowercases the key names.
+# Same merge as repository.yml; git config lowercases the key names.
 - name: Check repository configuration and checked-out version
   vars:
-    git_repositories_verify_found: "{{ dict(item.stdout_lines | select('search', '=') | map('split', '=', 1)) }}"
+    # git_config_info returns a list per key (multi-valued keys): git uses the last one.
+    git_repositories_verify_found: "{{ dict(item.0.config_values.keys() | zip(item.0.config_values.values() | map('last'))) }}"
+    git_repositories_verify_commit: "{{ item.1.stdout_lines }}"
     git_repositories_verify_merged: >-
       {{ ({'credential.helper': 'store'} if git_repositories_has_credentials | bool else {})
-         | combine(git_repositories_user.git_config | default({}), item.item.git_config | default({})) }}
+         | combine(git_repositories_user.git_config | default({}), item.0.item.git_config | default({})) }}
     git_repositories_verify_expected: >-
       {{ dict(git_repositories_verify_merged.keys() | map('lower')
               | zip(git_repositories_verify_merged.values() | map('string'))) }}
   ansible.builtin.assert:
     that:
       - git_repositories_verify_found | combine(git_repositories_verify_expected) == git_repositories_verify_found
-      - item.item.version is not defined or git_repositories_verify_found['VERSION'] == git_repositories_verify_found['HEAD']
-  loop: "{{ git_repositories_verify_repos.results }}"
+      - item.0.item.version is not defined or git_repositories_verify_commit[1] == git_repositories_verify_commit[0]
+  loop: "{{ git_repositories_verify_config.results | zip(git_repositories_verify_commits.results) | list }}"
   loop_control:
-    label: "{{ item.item.dest }}"
+    label: "{{ item.0.item.dest }}"

@@ -15,13 +15,13 @@
 - name: Check the journal is written to /var/log/journal
   when: journald_storage == 'persistent'
   block:
-    - name: Journal files as seen by journalctl
+    - name: Stat the persistent system journal
       become: true
-      ansible.builtin.command: journalctl --header --no-pager -n 0
-      register: journald_verify_header
-      changed_when: false
+      ansible.builtin.stat:
+        path: "/var/log/journal/{{ ansible_facts.machine_id }}/system.journal"
+      register: journald_verify_system
 
     - name: Check the journal is persistent
       ansible.builtin.assert:
         that:
-          - "'/var/log/journal/' in journald_verify_header.stdout"
+          - journald_verify_system.stat.exists

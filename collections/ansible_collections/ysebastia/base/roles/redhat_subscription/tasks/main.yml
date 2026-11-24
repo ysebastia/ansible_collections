@@ -58,14 +58,21 @@
     - redhat_insights_timer.stat.exists
     - not redhat_insights_registered.stat.exists
 
-- name: Stop insights-client.service and clear its failed state on unregistered hosts
+- name: Stop insights-client.service on unregistered hosts
+  become: true
+  ansible.builtin.systemd_service:
+    name: insights-client.service
+    state: stopped
+  when:
+    - redhat_insights_service is not skipped
+    - redhat_insights_service.status.ActiveState in ['active', 'activating']
+
+# No module option for reset-failed.
+- name: Clear the failed state of insights-client.service
   become: true
   ansible.builtin.command:
-    argv: [systemctl, "{{ item }}", insights-client.service]
-  loop:
-    - stop
-    - reset-failed
+    argv: [systemctl, reset-failed, insights-client.service]
   changed_when: true
   when:
     - redhat_insights_service is not skipped
-    - redhat_insights_service.status.ActiveState != 'inactive'
+    - redhat_insights_service.status.ActiveState == 'failed'

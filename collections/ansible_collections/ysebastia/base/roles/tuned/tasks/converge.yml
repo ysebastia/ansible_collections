@@ -9,15 +9,15 @@
     state: started
     enabled: true
 
-- name: Check current profile
+- name: Read current profile
   become: true
-  ansible.builtin.command: tuned-adm active
-  register: tuned_adm
-  changed_when: false
+  ansible.builtin.slurp:
+    src: /etc/tuned/active_profile
+  register: tuned_active_profile
 
 - name: Set tuned fact
   ansible.builtin.set_fact:
-    tuned_change_profile: "{{ tuned_profile not in tuned_adm.stdout }}"
+    tuned_change_profile: "{{ (tuned_active_profile.content | b64decode | trim) != tuned_profile }}"
 
 - name: Set tuned profile # noqa no-changed-when
   become: true
