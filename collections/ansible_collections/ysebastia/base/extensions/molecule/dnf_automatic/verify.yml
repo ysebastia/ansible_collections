@@ -2,29 +2,10 @@
 - name: Verify
   hosts: all
   tasks:
-    - name: Check dnf-automatic on EL
-      when: ansible_facts.os_family == "RedHat"
-      block:
-        - name: Read automatic.conf
-          ansible.builtin.slurp:
-            src: /etc/dnf/automatic.conf
-          register: dnf_automatic_conf
-
-        - name: Read dnf-automatic.timer status
-          become: true
-          ansible.builtin.systemd_service:
-            name: dnf-automatic.timer
-          register: dnf_automatic_timer
-
-        - name: Check configuration and timer
-          vars:
-            conf: "{{ dnf_automatic_conf.content | b64decode }}"
-          ansible.builtin.assert:
-            that:
-              - conf is regex('(?m)^upgrade_type = default$')
-              - conf is regex('(?m)^apply_updates = yes$')
-              - conf is regex('(?m)^reboot = never$')
-              - conf is regex('(?m)^emit_via = email$')
-              - conf is regex('(?m)^email_to = root$')
-              - conf | regex_findall('(?m)^upgrade_type') | length == 1
-              - dnf_automatic_timer.status.UnitFileState == 'enabled'
+    - name: "Verify dnf_automatic"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.dnf_automatic"
+      vars:
+        ansible_action: verify
+        enable_base_dnf_automatic: true
+        dnf_automatic_upgrade_type: default

@@ -1,1 +1,18 @@
 ---
+# Test data shared by converge.yml and verify.yml (merged with
+# .config/molecule/config.yml).
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        ssh_client_users:
+          - name: molecule-user
+            hosts:
+              - host: sandbox
+                hostname: sandbox.example.org
+                user: molecule-agent
+                identity_file: ~/.ssh/id_ed25519_molecule-agent
+                options:
+                  ServerAliveInterval: 60
+              - host: minimal
+                hostname: minimal.example.org

@@ -2,13 +2,9 @@
 - name: Verify
   hosts: all
   tasks:
-    - name: Stat the polkit rule (rules.d is root/polkitd only)
-      become: true
-      ansible.builtin.stat:
-        path: /etc/polkit-1/rules.d/50-fwupd-refresh.rules
-      register: fwupd_rule
-
-    - name: Check the rule is deployed
-      ansible.builtin.assert:
-        that:
-          - fwupd_rule.stat.exists
+    - name: "Verify fwupd"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.fwupd"
+      vars:
+        ansible_action: verify
+        enable_base_fwupd: true

@@ -2,19 +2,9 @@
 - name: Verify
   hosts: all
   tasks:
-    - name: Stat /var/log/journal
-      ansible.builtin.stat:
-        path: /var/log/journal
-      register: journald_dir
-
-    - name: Journal storage as seen by journalctl
-      become: true
-      ansible.builtin.command: journalctl --header --no-pager -n 0
-      register: journald_header
-      changed_when: false
-
-    - name: Check the journal is persistent
-      ansible.builtin.assert:
-        that:
-          - journald_dir.stat.isdir
-          - "'/var/log/journal/' in journald_header.stdout"
+    - name: "Verify journald"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.journald"
+      vars:
+        ansible_action: verify
+        enable_base_journald: true

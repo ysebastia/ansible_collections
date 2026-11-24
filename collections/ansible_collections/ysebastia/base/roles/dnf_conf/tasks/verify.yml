@@ -1,0 +1,13 @@
+---
+- name: Read dnf.conf
+  ansible.builtin.slurp:
+    src: /etc/dnf/dnf.conf
+  register: dnf_conf_verify_file
+
+- name: Check installonly_limit is set once, to dnf_conf_installonly_limit
+  vars:
+    dnf_conf_verify_content: "{{ dnf_conf_verify_file.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - dnf_conf_verify_content | regex_findall('(?m)^installonly_limit\\s*=') | length == 1
+      - dnf_conf_verify_content is regex('(?m)^installonly_limit=' ~ dnf_conf_installonly_limit ~ '$')

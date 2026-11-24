@@ -2,12 +2,9 @@
 - name: Verify
   hosts: all
   tasks:
-    - name: Read fstrim.timer status
-      become: true
-      ansible.builtin.systemd_service:
-        name: fstrim.timer
-      register: fstrim_timer
-    - name: Check fstrim.timer is enabled
-      ansible.builtin.assert:
-        that:
-          - fstrim_timer.status.UnitFileState == 'enabled'
+    - name: "Verify fstrim"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.fstrim"
+      vars:
+        ansible_action: verify
+        enable_base_fstrim: true

@@ -1,0 +1,50 @@
+---
+- name: Read logwatch.conf
+  ansible.builtin.slurp:
+    src: /etc/logwatch/conf/logwatch.conf
+  register: logwatch_verify_conf
+
+- name: Stat cron scripts
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/cron.weekly/0logwatch
+    - /etc/cron.daily/00logwatch
+    - /etc/cron.daily/0logwatch
+  register: logwatch_verify_cron
+
+- name: Check range and removed services
+  vars:
+    logwatch_verify_content: "{{ logwatch_verify_conf.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - ('Range = "between -7 days and -1 days"' if logwatch_frequency == 'weekly' else 'Range = yesterday') in logwatch_verify_content
+      - logwatch_service_to_remove | map('regex_replace', '^(.*)$', 'Service = "-\\1"') | reject('in', logwatch_verify_content) | list | length == 0
+
+- name: Check the weekly cron script (logwatch_frequency = weekly)
+  ansible.builtin.assert:
+    that:
+      - logwatch_verify_cron.results[0].stat.exists
+      - logwatch_verify_cron.results[0].stat.mode == '0755'
+      - not logwatch_verify_cron.results[1].stat.exists
+  when: logwatch_frequency == 'weekly'
+
+- name: Check the daily cron script is neutralised on EL (weekly or disabled)
+  when:
+    - logwatch_frequency in ['weekly', 'disabled']
+    - ansible_facts.os_family == "RedHat"
+  block:
+    - name: Read the EL daily cron script
+      ansible.builtin.slurp:
+        src: /etc/cron.daily/0logwatch
+      register: logwatch_verify_daily
+
+    - name: Check it only exits
+      ansible.builtin.assert:
+        that:
+          - "'logwatch --output' not in (logwatch_verify_daily.content | b64decode)"
+
+- name: Logwatch runs with the configured range (report on stdout, no mail)
+  become: true
+  ansible.builtin.command: /usr/sbin/logwatch --output stdout
+  changed_when: false

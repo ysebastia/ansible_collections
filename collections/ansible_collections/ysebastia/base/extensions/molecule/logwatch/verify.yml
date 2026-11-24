@@ -2,40 +2,11 @@
 - name: Verify
   hosts: all
   tasks:
-    - name: Read logwatch.conf
-      ansible.builtin.slurp:
-        src: /etc/logwatch/conf/logwatch.conf
-      register: logwatch_conf
-
-    - name: Stat cron scripts
-      ansible.builtin.stat:
-        path: "{{ item }}"
-      loop:
-        - /etc/cron.weekly/0logwatch
-        - /etc/cron.daily/00logwatch
-        - /etc/cron.daily/0logwatch
-      register: logwatch_cron
-
-    - name: Read the EL daily stub
-      ansible.builtin.slurp:
-        src: /etc/cron.daily/0logwatch
-      register: logwatch_daily_stub
-      when: ansible_facts.os_family == "RedHat"
-
-    - name: Weekly report, daily report disabled
-      ansible.builtin.assert:
-        that:
-          - "'Range = \"between -7 days and -1 days\"' in (logwatch_conf.content | b64decode)"
-          - "'Service = \"-zz-lm_sensors\"' in (logwatch_conf.content | b64decode)"
-          - logwatch_cron.results[0].stat.exists
-          - logwatch_cron.results[0].stat.mode == '0755'
-          - not logwatch_cron.results[1].stat.exists
-          - >-
-            ansible_facts.os_family != "RedHat" or
-            ('exit 0' in (logwatch_daily_stub.content | b64decode) and
-             'logwatch --output' not in (logwatch_daily_stub.content | b64decode))
-
-    - name: Logwatch runs with the weekly range
-      become: true
-      ansible.builtin.command: /usr/sbin/logwatch --output stdout
-      changed_when: false
+    - name: "Verify logwatch"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.logwatch"
+      vars:
+        ansible_action: verify
+        logwatch_frequency: weekly
+        logwatch_service_to_remove:
+          - zz-lm_sensors

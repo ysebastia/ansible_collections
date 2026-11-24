@@ -1,0 +1,36 @@
+---
+- name: Get user accounts
+  ansible.builtin.getent:
+    database: passwd
+
+# Same option set as user.yml (IdentityFile left out: ssh -G expands it).
+- name: Resolve effective client configuration
+  become: true
+  ansible.builtin.command: >-
+    ssh -G -F {{ ansible_facts.getent_passwd[item.0.name][4] }}/.ssh/config {{ item.1.host }}
+  loop: "{{ ssh_client_users | subelements('hosts', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }}: {{ item.1.host }}"
+  when: item.1.state | default('present') == 'present'
+  register: ssh_client_verify_effective
+  changed_when: false
+
+- name: Check effective values
+  vars:
+    ssh_client_verify_expected: >-
+      {{ {'HostName': item.item.1.hostname | default(''), 'User': item.item.1.user | default('')}
+         | dict2items | rejectattr('value', 'equalto', '') | items2dict
+         | combine(ssh_client_default_options, item.item.1.options | default({})) }}
+    ssh_client_verify_lines: >-
+      {{ ssh_client_verify_expected.keys() | map('lower')
+         | zip(ssh_client_verify_expected.values() | map('string')
+               | map('regex_replace', '^True$', 'yes') | map('regex_replace', '^False$', 'no')
+               | map('lower'))
+         | map('join', ' ') | list }}
+  ansible.builtin.assert:
+    that:
+      - ssh_client_verify_lines | difference(item.stdout_lines) | length == 0
+    fail_msg: "Missing in ssh -G: {{ ssh_client_verify_lines | difference(item.stdout_lines) }}"
+  loop: "{{ ssh_client_verify_effective.results | rejectattr('skipped', 'defined') }}"
+  loop_control:
+    label: "{{ item.item.0.name }}: {{ item.item.1.host }}"

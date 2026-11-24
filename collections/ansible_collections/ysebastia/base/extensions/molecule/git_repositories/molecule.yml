@@ -1,1 +1,24 @@
 ---
+# Test data shared by converge.yml and verify.yml (merged with
+# .config/molecule/config.yml).
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        git_repositories_users:
+          - name: molecule-git
+            git_config:
+              user.name: Molecule Test
+              user.email: molecule@example.org
+            credentials:
+              - url: https://git.example.org
+                username: molecule
+                password: "not/a real:token"
+            repositories:
+              - repo: https://github.com/ysebastia/pfConf2Matrix.git
+                dest: git/pfConf2Matrix
+                version: main
+              - repo: https://github.com/ysebastia/pfConf2Matrix.git
+                dest: git/override
+                git_config:
+                  user.email: override@example.org
