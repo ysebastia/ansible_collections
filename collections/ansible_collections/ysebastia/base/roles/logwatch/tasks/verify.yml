@@ -13,12 +13,15 @@
     - /etc/cron.daily/0logwatch
   register: logwatch_verify_cron
 
-- name: Check range and removed services
+- name: Check range, detail, mail and removed services
   vars:
     logwatch_verify_content: "{{ logwatch_verify_conf.content | b64decode }}"
   ansible.builtin.assert:
     that:
-      - ('Range = "between -7 days and -1 days"' if logwatch_frequency == 'weekly' else 'Range = yesterday') in logwatch_verify_content
+      - ('Range = "' ~ logwatch_range ~ '"') in logwatch_verify_content
+      - ('Detail = ' ~ logwatch_detail) in logwatch_verify_content
+      - ('MailTo = ' ~ logwatch_mailto) in logwatch_verify_content
+      - ('MailFrom = ' ~ logwatch_mailfrom) in logwatch_verify_content
       - logwatch_service_to_remove | map('regex_replace', '^(.*)$', 'Service = "-\\1"') | reject('in', logwatch_verify_content) | list | length == 0
 
 - name: Check the weekly cron script (logwatch_frequency = weekly)

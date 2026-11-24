@@ -8,6 +8,7 @@ Install and configure dnf-automatic
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [dnf_automatic_apply_updates](#dnf_automatic_apply_updates)
+  - [dnf_automatic_download_updates](#dnf_automatic_download_updates)
   - [dnf_automatic_email_from](#dnf_automatic_email_from)
   - [dnf_automatic_email_host](#dnf_automatic_email_host)
   - [dnf_automatic_email_to](#dnf_automatic_email_to)
@@ -41,6 +42,14 @@ ansible_action: converge
 
 ```YAML
 dnf_automatic_apply_updates: true
+```
+
+### dnf_automatic_download_updates
+
+#### Default value
+
+```YAML
+dnf_automatic_download_updates: true
 ```
 
 ### dnf_automatic_email_from

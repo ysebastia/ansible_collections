@@ -16,6 +16,7 @@ Configure libvirt
   - [kvm_libvirt_modular_daemons](#kvm_libvirt_modular_daemons)
   - [kvm_libvirt_modular_sockets](#kvm_libvirt_modular_sockets)
   - [kvm_libvirt_packages_absent](#kvm_libvirt_packages_absent)
+  - [kvm_libvirt_remote_access_group](#kvm_libvirt_remote_access_group)
   - [kvm_libvirt_wait_network_online](#kvm_libvirt_wait_network_online)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -117,6 +118,14 @@ kvm_libvirt_modular_sockets:
 ```YAML
 kvm_libvirt_packages_absent:
   - bridge-utils
+```
+
+### kvm_libvirt_remote_access_group
+
+#### Default value
+
+```YAML
+kvm_libvirt_remote_access_group: wheel
 ```
 
 ### kvm_libvirt_wait_network_online

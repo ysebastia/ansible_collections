@@ -17,7 +17,7 @@
     mode: "0644"
   loop:
     - { section: commands, option: upgrade_type, value: "{{ dnf_automatic_upgrade_type }}" }
-    - { section: commands, option: download_updates, value: "yes" }
+    - { section: commands, option: download_updates, value: "{{ 'yes' if dnf_automatic_download_updates | bool else 'no' }}" }
     - { section: commands, option: apply_updates, value: "{{ 'yes' if dnf_automatic_apply_updates | bool else 'no' }}" }
     - { section: commands, option: reboot, value: "{{ dnf_automatic_reboot }}" }
     - { section: emitters, option: emit_via, value: "{{ dnf_automatic_emit_via }}" }

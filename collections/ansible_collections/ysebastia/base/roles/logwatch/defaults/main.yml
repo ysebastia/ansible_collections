@@ -11,5 +11,12 @@ enable_base_logwatch: true
 # to daily does not restore it: reinstall the package (EL: dnf reinstall
 # logwatch; Debian: apt-get install --reinstall -o Dpkg::Options::=--force-confmiss logwatch).
 logwatch_frequency: daily
+# Period covered by a report; follows logwatch_frequency unless overridden.
+logwatch_range: "{{ 'between -7 days and -1 days' if logwatch_frequency == 'weekly' else 'yesterday' }}"
+# Report detail level: Low, Med or High (or 0 to 10).
+logwatch_detail: Low
+# Report recipient and sender name.
+logwatch_mailto: root
+logwatch_mailfrom: Logwatch
 # Logwatch services left out of the report (logwatch.conf `Service = -name`).
 logwatch_service_to_remove: []

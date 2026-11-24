@@ -4,6 +4,8 @@ enable_base_dnf_automatic: false
 # What dnf-automatic installs: "security" (security errata only) or "default"
 # (every available update).
 dnf_automatic_upgrade_type: security
+# false: updates are neither downloaded nor installed.
+dnf_automatic_download_updates: true
 # false: download only, nothing is installed.
 dnf_automatic_apply_updates: true
 # Reboot after applying updates: never, when-changed or when-needed.

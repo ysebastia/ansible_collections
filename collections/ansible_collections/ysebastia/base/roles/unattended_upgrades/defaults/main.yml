@@ -6,6 +6,11 @@ enable_base_unattended_upgrades: false
 unattended_upgrades_origins:
   - "origin=Debian,codename=${distro_codename}-security,label=Debian-Security"
   - "origin=Debian,codename=${distro_codename},label=Debian-Security"
+# APT::Periodic intervals in days (0 disables): package list refresh,
+# unattended upgrade run, and cleanup of the downloaded package cache.
+unattended_upgrades_update_package_lists: 1
+unattended_upgrades_unattended_upgrade: 1
+unattended_upgrades_autoclean_interval: 7
 # Report recipient and policy (always, only-on-error, on-change).
 unattended_upgrades_mail: root
 unattended_upgrades_mail_report: on-change

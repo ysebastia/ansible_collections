@@ -8,12 +8,15 @@ Configure automatic security updates on Debian
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [enable_base_unattended_upgrades](#enable_base_unattended_upgrades)
+  - [unattended_upgrades_autoclean_interval](#unattended_upgrades_autoclean_interval)
   - [unattended_upgrades_automatic_reboot](#unattended_upgrades_automatic_reboot)
   - [unattended_upgrades_automatic_reboot_time](#unattended_upgrades_automatic_reboot_time)
   - [unattended_upgrades_mail](#unattended_upgrades_mail)
   - [unattended_upgrades_mail_report](#unattended_upgrades_mail_report)
   - [unattended_upgrades_origins](#unattended_upgrades_origins)
   - [unattended_upgrades_remove_unused_dependencies](#unattended_upgrades_remove_unused_dependencies)
+  - [unattended_upgrades_unattended_upgrade](#unattended_upgrades_unattended_upgrade)
+  - [unattended_upgrades_update_package_lists](#unattended_upgrades_update_package_lists)
 - [Dependencies](#dependencies)
 - [License](#license)
 - [Author](#author)
@@ -40,6 +43,14 @@ ansible_action: converge
 
 ```YAML
 enable_base_unattended_upgrades: false
+```
+
+### unattended_upgrades_autoclean_interval
+
+#### Default value
+
+```YAML
+unattended_upgrades_autoclean_interval: 7
 ```
 
 ### unattended_upgrades_automatic_reboot
@@ -90,6 +101,22 @@ unattended_upgrades_origins:
 
 ```YAML
 unattended_upgrades_remove_unused_dependencies: false
+```
+
+### unattended_upgrades_unattended_upgrade
+
+#### Default value
+
+```YAML
+unattended_upgrades_unattended_upgrade: 1
+```
+
+### unattended_upgrades_update_package_lists
+
+#### Default value
+
+```YAML
+unattended_upgrades_update_package_lists: 1
 ```
 
 ## Dependencies

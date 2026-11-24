@@ -49,3 +49,14 @@
       ansible.builtin.assert:
         that:
           - kvm_libvirt_packages_absent | intersect(ansible_facts.packages.keys() | list) | length == 0
+
+- name: Read the polkit remote access rule
+  become: true
+  ansible.builtin.slurp:
+    src: /etc/polkit-1/localauthority/50-local.d/50-libvirt-remote-access.pkla
+  register: kvm_libvirt_verify_pkla
+
+- name: Check the group allowed to manage libvirt remotely
+  ansible.builtin.assert:
+    that:
+      - ('Identity=unix-group:' ~ kvm_libvirt_remote_access_group ~ ';') in (kvm_libvirt_verify_pkla.content | b64decode)

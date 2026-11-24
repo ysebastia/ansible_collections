@@ -23,4 +23,6 @@
     - name: Check periodic runs
       ansible.builtin.assert:
         that:
-          - unattended_upgrades_verify_periodic.stdout is search('APT::Periodic::Unattended-Upgrade "1"')
+          - unattended_upgrades_verify_periodic.stdout is search('APT::Periodic::Update-Package-Lists "' ~ unattended_upgrades_update_package_lists ~ '"')
+          - unattended_upgrades_verify_periodic.stdout is search('APT::Periodic::Unattended-Upgrade "' ~ unattended_upgrades_unattended_upgrade ~ '"')
+          - unattended_upgrades_verify_periodic.stdout is search('APT::Periodic::AutocleanInterval "' ~ unattended_upgrades_autoclean_interval ~ '"')

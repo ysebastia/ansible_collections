@@ -1,6 +1,6 @@
 # https://wiki.libvirt.org/page/SSHPolicyKitSetup
 [Remote libvirt SSH access]
-Identity=unix-group:wheel;
+Identity=unix-group:{{ kvm_libvirt_remote_access_group }};
 Action=org.libvirt.unix.manage
 ResultAny=yes
 ResultInactive=yes
