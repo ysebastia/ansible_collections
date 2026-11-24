@@ -19,13 +19,27 @@
   notify:
     - Restart journald
 
-# With Storage=persistent journald creates the directory itself, but the
-# tmpfiles rule sets its group and ACLs (systemd-journal, wheel/adm readers).
-- name: Ensure /var/log/journal exists with the right permissions
+# journald only writes to /var/log/journal if the directory exists: on EL the
+# tmpfiles rule is "z" (adjusts an existing directory, never creates it).
+- name: Create /var/log/journal
   become: true
-  ansible.builtin.command: systemd-tmpfiles --create --prefix /var/log/journal
-  args:
-    creates: /var/log/journal
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    owner: root
+    group: systemd-journal
+    mode: "2755"
+  register: journald_dir
   when: journald_storage == 'persistent'
   notify:
     - Restart journald
+    - Flush journal to disk
+
+# The tmpfiles rules add the ACLs (systemd-journal, wheel/adm readers).
+- name: Apply the tmpfiles rules to /var/log/journal
+  become: true
+  ansible.builtin.command: systemd-tmpfiles --create --prefix /var/log/journal
+  changed_when: true
+  when:
+    - journald_storage == 'persistent'
+    - journald_dir is changed

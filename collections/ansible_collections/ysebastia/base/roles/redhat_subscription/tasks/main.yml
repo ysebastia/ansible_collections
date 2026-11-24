@@ -44,3 +44,28 @@
     - redhat_insights_disable_unregistered | bool
     - redhat_insights_timer.stat.exists
     - not redhat_insights_registered.stat.exists
+
+# insights-client.service restarts itself every hour after a failure ("not yet
+# registered"): stopping the timer does not end a loop already running.
+- name: Read insights-client.service state
+  become: true
+  ansible.builtin.systemd_service:
+    name: insights-client.service
+  register: redhat_insights_service
+  when:
+    - enable_repositories_redhat_subscription | bool
+    - redhat_insights_disable_unregistered | bool
+    - redhat_insights_timer.stat.exists
+    - not redhat_insights_registered.stat.exists
+
+- name: Stop insights-client.service and clear its failed state on unregistered hosts
+  become: true
+  ansible.builtin.command:
+    argv: [systemctl, "{{ item }}", insights-client.service]
+  loop:
+    - stop
+    - reset-failed
+  changed_when: true
+  when:
+    - redhat_insights_service is not skipped
+    - redhat_insights_service.status.ActiveState != 'inactive'
