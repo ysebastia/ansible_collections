@@ -2,8 +2,11 @@
 - name: Converge
   hosts: all
   tasks:
-    - name: "Include proxy"
+    - name: "Include proxy with a proxy set"
       ansible.builtin.include_role:
         name: "ysebastia.base.repos_proxy"
       vars:
-        enable_repositories_proxy: true
+        repository_https_proxy: "http://proxy.example.org:3128"
+    - name: "Include proxy with an empty proxy"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.repos_proxy"

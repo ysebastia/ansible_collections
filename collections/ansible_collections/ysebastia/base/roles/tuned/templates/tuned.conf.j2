@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+[main]
+summary={{ item.summary | default(item.name) }}
+{% if item.include is defined %}
+include={{ item.include }}
+{% endif %}
+{% for section, options in (item.sections | default({})).items() %}
+
+[{{ section }}]
+{% for key, value in options.items() %}
+{{ key }}={{ value }}
+{% endfor %}
+{% endfor %}

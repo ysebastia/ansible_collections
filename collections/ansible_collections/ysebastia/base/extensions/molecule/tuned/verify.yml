@@ -1,0 +1,9 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify tuned"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.tuned"
+      vars:
+        ansible_action: verify

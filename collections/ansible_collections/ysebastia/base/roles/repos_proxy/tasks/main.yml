@@ -2,10 +2,15 @@
 - name: Configure PROXY if enable_repositories_proxy is enable
   when:
     - enable_repositories_proxy | bool
-    - ansible_action in ['converge', 'cleanup']
+    - ansible_action in ['converge', 'cleanup', 'verify']
   block:
     - name: Facts
       ansible.builtin.include_tasks: "facts.yml"
 
     - name: Include tasks
       ansible.builtin.include_tasks: "{{ ansible_action }}_{{ ansible_facts.os_family | lower }}.yml"
+      when: ansible_action != 'verify'
+
+    - name: Verify
+      ansible.builtin.include_tasks: verify.yml
+      when: ansible_action == 'verify'

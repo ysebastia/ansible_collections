@@ -1,0 +1,9 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify proxy"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.repos_proxy"
+      vars:
+        ansible_action: verify

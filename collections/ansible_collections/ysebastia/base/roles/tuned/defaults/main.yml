@@ -2,3 +2,13 @@
 ansible_action: converge
 enable_base_tuned: true
 tuned_profile: balanced
+# Custom (child) profiles, written before tuned_profile is applied:
+#   - name: virtual-host-eco
+#     summary: virtual-host without forcing the CPU to its maximum frequency
+#     include: virtual-host
+#     sections:
+#       cpu:
+#         replace: 1
+#         governor: schedutil|powersave
+#     state: present        # absent removes the profile
+tuned_custom_profiles: []

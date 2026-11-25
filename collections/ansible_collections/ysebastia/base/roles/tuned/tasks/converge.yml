@@ -9,17 +9,57 @@
     state: started
     enabled: true
 
+- name: Find the custom profiles directory
+  ansible.builtin.include_tasks: profiles_dir.yml
+
+- name: Create custom profile directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ tuned_profiles_dir }}/{{ item.name }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ tuned_custom_profiles_present }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Write custom profiles
+  become: true
+  ansible.builtin.template:
+    src: tuned.conf.j2
+    dest: "{{ tuned_profiles_dir }}/{{ item.name }}/tuned.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ tuned_custom_profiles_present }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: tuned_custom_profiles_written
+
+- name: Remove custom profiles
+  become: true
+  ansible.builtin.file:
+    path: "{{ tuned_profiles_dir }}/{{ item.name }}"
+    state: absent
+  loop: "{{ tuned_custom_profiles_absent }}"
+  loop_control:
+    label: "{{ item.name }}"
+
 - name: Read current profile
   become: true
   ansible.builtin.slurp:
     src: /etc/tuned/active_profile
   register: tuned_active_profile
 
+# Reapply when the active profile changes, or when its own definition was rewritten.
 - name: Set tuned fact
   ansible.builtin.set_fact:
-    tuned_change_profile: "{{ (tuned_active_profile.content | b64decode | trim) != tuned_profile }}"
+    tuned_change_profile: >-
+      {{ (tuned_active_profile.content | b64decode | trim) != tuned_profile
+         or tuned_profile in (tuned_custom_profiles_written.results | selectattr('changed') | map(attribute='item.name') | list) }}
 
 - name: Set tuned profile # noqa no-changed-when
   become: true
   ansible.builtin.command: tuned-adm profile {{ tuned_profile }}
-  when: tuned_change_profile
+  when: tuned_change_profile | bool
