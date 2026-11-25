@@ -1,1 +1,10 @@
 ---
+# Test data shared by converge.yml and verify.yml (merged with
+# .config/molecule/config.yml). sed is always installed: verify checks that
+# dnf refuses to remove it once listed in protected.d (despite the header comment).
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        dnf_conf_protected_packages:
+          - sed

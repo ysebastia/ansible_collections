@@ -8,6 +8,7 @@ Manage /etc/dnf/dnf.conf settings
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [dnf_conf_installonly_limit](#dnf_conf_installonly_limit)
+  - [dnf_conf_protected_packages](#dnf_conf_protected_packages)
   - [enable_base_dnf_conf](#enable_base_dnf_conf)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -35,6 +36,14 @@ ansible_action: converge
 
 ```YAML
 dnf_conf_installonly_limit: 2
+```
+
+### dnf_conf_protected_packages
+
+#### Default value
+
+```YAML
+dnf_conf_protected_packages: []
 ```
 
 ### enable_base_dnf_conf

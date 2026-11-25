@@ -7,3 +7,20 @@
     line: installonly_limit={{ dnf_conf_installonly_limit }}
     insertafter: ^\[main\]
     backup: true
+
+- name: Write protected packages
+  become: true
+  ansible.builtin.template:
+    src: protected.conf.j2
+    dest: /etc/dnf/protected.d/ansible.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: dnf_conf_protected_packages | length > 0
+
+- name: Remove protected packages file
+  become: true
+  ansible.builtin.file:
+    path: /etc/dnf/protected.d/ansible.conf
+    state: absent
+  when: dnf_conf_protected_packages | length == 0
