@@ -107,6 +107,19 @@
     owner: backuppc
     group: backuppc
     mode: "0644"
+# known_hosts must stay writable by backuppc: as root:root 0600, ssh can
+# neither check nor record client host keys (StrictHostKeyChecking no hides it).
+# Created first so that known_hosts below (atomic move) keeps this ownership.
+- name: Ensure known_hosts belongs to backuppc
+  become: true
+  ansible.builtin.file:
+    path: "{{ backuppc_directory_backup }}/.ssh/known_hosts"
+    state: touch
+    owner: backuppc
+    group: backuppc
+    mode: "0600"
+    access_time: preserve
+    modification_time: preserve
 - name: Remove old SSH keys with backuppc_ssh_key_to_revoke list
   become: true
   ansible.builtin.known_hosts:
