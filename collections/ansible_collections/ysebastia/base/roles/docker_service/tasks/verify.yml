@@ -1,0 +1,31 @@
+---
+- name: Read the Docker daemon configuration
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: docker_service_verify_daemon
+
+- name: Check the containerd snapshotter setting
+  vars:
+    docker_service_verify_features: "{{ (docker_service_verify_daemon.content | b64decode | from_json).features }}"
+  ansible.builtin.assert:
+    that:
+      - docker_service_verify_features['containerd-snapshotter'] == docker_service_containerd_snapshotter
+
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+- name: Check the storage driver when Docker runs
+  when: ansible_facts.services['docker.service'].state | default('') == 'running'
+  block:
+    - name: Read the storage driver in use
+      become: true
+      ansible.builtin.command:
+        argv: [docker, info, --format, "{{ '{{' }} .Driver {{ '}}' }}"]
+      register: docker_service_verify_driver
+      changed_when: false
+
+    - name: Check images go to data-root (overlay2) when the snapshotter is off
+      ansible.builtin.assert:
+        that:
+          - docker_service_verify_driver.stdout == 'overlay2'
+      when: not docker_service_containerd_snapshotter

@@ -7,6 +7,7 @@ Install Docker service
 - [Requirements](#requirements)
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
+  - [docker_service_containerd_snapshotter](#docker_service_containerd_snapshotter)
   - [enable_docker_service](#enable_docker_service)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -26,6 +27,14 @@ Install Docker service
 
 ```YAML
 ansible_action: converge
+```
+
+### docker_service_containerd_snapshotter
+
+#### Default value
+
+```YAML
+docker_service_containerd_snapshotter: false
 ```
 
 ### enable_docker_service
