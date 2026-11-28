@@ -1,0 +1,6 @@
+dn: {{ openldap_acl_database }}
+changetype: modify
+replace: olcAccess
+{% for acl in openldap_acl %}
+olcAccess: {{ '{' ~ loop.index0 ~ '}' }}{{ acl | regex_replace('\s+', ' ') | trim }}
+{% endfor %}

@@ -10,6 +10,8 @@ Configure OpenLdap
   - [enable_service_openldap](#enable_service_openldap)
   - [enable_service_openldap_cron](#enable_service_openldap_cron)
   - [ldap_bind_pw](#ldap_bind_pw)
+  - [openldap_acl](#openldap_acl)
+  - [openldap_acl_database](#openldap_acl_database)
   - [openldap_supported_os](#openldap_supported_os)
   - [slapd_ssl_internal](#slapd_ssl_internal)
   - [slapd_ssl_server_group](#slapd_ssl_server_group)
@@ -59,6 +61,22 @@ enable_service_openldap_cron: true
 
 ```YAML
 ldap_bind_pw: admin
+```
+
+### openldap_acl
+
+#### Default value
+
+```YAML
+openldap_acl: []
+```
+
+### openldap_acl_database
+
+#### Default value
+
+```YAML
+openldap_acl_database: olcDatabase={1}mdb,cn=config
 ```
 
 ### openldap_supported_os

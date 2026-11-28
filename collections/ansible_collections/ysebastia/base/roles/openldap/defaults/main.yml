@@ -3,6 +3,11 @@ ansible_action: converge
 enable_service_openldap: false
 enable_service_openldap_cron: true
 ldap_bind_pw: admin
+# Access rules of the data database, in order ("to ... by ..." without the
+# {n} prefix, added by the role). Empty: rules left as installed by the
+# package (read for everyone, write by the rootDN only).
+openldap_acl: []
+openldap_acl_database: "olcDatabase={1}mdb,cn=config"
 openldap_supported_os: ["debian"]
 slapd_ssl_internal: false
 slapd_ssl_server_group: openldap

@@ -8,3 +8,11 @@
       vars:
         enable_service_openldap: true
         openldap_dependencies: true
+        openldap_acl:
+          - >-
+            to attrs=userPassword
+            by self write
+            by group/groupOfUniqueNames/uniqueMember="cn=ldap-admins,ou=groups,dc=nodomain" write
+            by anonymous auth
+            by * none
+          - to * by group/groupOfUniqueNames/uniqueMember="cn=ldap-admins,ou=groups,dc=nodomain" write by * read
