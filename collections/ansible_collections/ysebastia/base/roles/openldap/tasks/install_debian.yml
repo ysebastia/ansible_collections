@@ -45,6 +45,14 @@
   ansible.builtin.apt:
     name: "{{ openldap_package }}"
 
+# The ACL and TLS handlers talk to slapd over ldapi:///.
+- name: Ensure slapd is running and enabled at boot
+  become: true
+  ansible.builtin.systemd_service:
+    name: slapd
+    state: started
+    enabled: true
+
 - name: Install BZIP2
   become: true
   ansible.builtin.apt:
