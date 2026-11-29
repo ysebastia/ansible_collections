@@ -11,6 +11,7 @@ Configure BackupPC agent
   - [backuppc_exclude](#backuppc_exclude)
   - [backuppc_linux](#backuppc_linux)
   - [backuppc_owner](#backuppc_owner)
+  - [backuppc_pubkeys_directory](#backuppc_pubkeys_directory)
   - [backuppc_serverhost](#backuppc_serverhost)
   - [backuppc_supported_os](#backuppc_supported_os)
   - [backuppc_user](#backuppc_user)
@@ -67,6 +68,14 @@ backuppc_linux:
 
 ```YAML
 backuppc_owner: "{{ ansible_user | default('root') }}"
+```
+
+### backuppc_pubkeys_directory
+
+#### Default value
+
+```YAML
+backuppc_pubkeys_directory: '{{ inventory_dir }}/files/pubkeys'
 ```
 
 ### backuppc_serverhost

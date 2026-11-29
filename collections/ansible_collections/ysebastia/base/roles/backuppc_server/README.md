@@ -15,6 +15,7 @@ Configure BackupPC server
   - [backuppc_mailadmin](#backuppc_mailadmin)
   - [backuppc_old_save](#backuppc_old_save)
   - [backuppc_owner](#backuppc_owner)
+  - [backuppc_pubkeys_directory](#backuppc_pubkeys_directory)
   - [backuppc_serverhost](#backuppc_serverhost)
   - [backuppc_serverhost_fqdn](#backuppc_serverhost_fqdn)
   - [backuppc_service_httpd](#backuppc_service_httpd)
@@ -106,6 +107,14 @@ backuppc_old_save: []
 
 ```YAML
 backuppc_owner: "{{ ansible_user | default('root') }}"
+```
+
+### backuppc_pubkeys_directory
+
+#### Default value
+
+```YAML
+backuppc_pubkeys_directory: '{{ inventory_dir }}/files/pubkeys'
 ```
 
 ### backuppc_serverhost

@@ -2,6 +2,9 @@
 ansible_action: converge
 enable_backuppc_agent: false
 backuppc_directory_backup: /var/lib/backuppc
+# Control node directory holding the public SSH key of the server (fetched
+# by backuppc_server, deployed on clients by backuppc_agent).
+backuppc_pubkeys_directory: "{{ inventory_dir }}/files/pubkeys"
 backuppc_owner: "{{ ansible_user | default('root') }}"
 backuppc_serverhost: "{{ inventory_hostname_short }}"
 backuppc_supported_os: ["debian"]

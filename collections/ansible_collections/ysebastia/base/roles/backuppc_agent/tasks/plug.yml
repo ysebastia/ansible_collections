@@ -28,8 +28,11 @@
   when:
     - backuppc_user in ansible_facts.getent_passwd.keys()
     - ansible_facts.getent_passwd[backuppc_user] != None
+# Delegated to the server for every client: without throttle, parallel
+# read-modify-write of the same hosts file loses lines.
 - name: Declare host in server configuration
   become: true
+  throttle: 1
   ansible.builtin.lineinfile:
     path: /etc/backuppc/hosts
     regexp: ^{{ inventory_hostname_short }}\s
@@ -40,7 +43,7 @@
     - ansible_facts.getent_passwd[backuppc_user] != None
 - name: Check if SSH key of server exists
   ansible.builtin.stat:
-    path: "{{ inventory_dir }}/files/pubkeys/{{ backuppc_serverhost }}.id_ecdsa.pub"
+    path: "{{ backuppc_pubkeys_directory }}/{{ backuppc_serverhost }}.id_ecdsa.pub"
   register: plug_result
   delegate_to: localhost
   become: false

@@ -12,3 +12,6 @@
         enable_base_firewalld: true
         enable_service_apache: true
         enable_service_apache_ldap: true
+        # Out of the molecule inventory directory: a .pub file there is parsed
+        # as an inventory source by the next playbook (verify).
+        backuppc_pubkeys_directory: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/pubkeys"

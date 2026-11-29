@@ -1,4 +1,72 @@
 ---
+# Reinstalling the server on a kept pool disk: the Debian package creates the
+# backuppc account with the first free system uid, which may differ from the
+# owner of the existing pool. The account of the previous instance is created
+# first, with the uid/gid owning the pool, so that BackupPC can use its data.
+- name: Look for the pool of a previous instance
+  become: true
+  ansible.builtin.stat:
+    path: "{{ backuppc_directory_backup }}/pc"
+  register: install_previous_pool
+
+- name: Adopt the pool of a previous instance
+  when:
+    - install_previous_pool.stat.exists
+    - install_previous_pool.stat.uid != 0
+  block:
+    - name: Read accounts
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Read groups
+      ansible.builtin.getent:
+        database: group
+
+    - name: Recreate the backuppc account of the previous instance
+      when: "'backuppc' not in ansible_facts.getent_passwd"
+      block:
+        - name: Check that the uid and gid of the pool are free
+          ansible.builtin.assert:
+            that:
+              - install_previous_pool.stat.uid | string not in (ansible_facts.getent_passwd.values() | map(attribute='1') | list)
+              - install_previous_pool.stat.gid | string not in (ansible_facts.getent_group | dict2items
+                | rejectattr('key', 'eq', 'backuppc') | map(attribute='value') | map(attribute='1') | list)
+              - ansible_facts.getent_group['backuppc'] is not defined
+                or ansible_facts.getent_group['backuppc'][1] == install_previous_pool.stat.gid | string
+            fail_msg: >-
+              {{ backuppc_directory_backup }}/pc belongs to {{ install_previous_pool.stat.uid }}:{{ install_previous_pool.stat.gid }},
+              already used on this host: free these ids, or chown -R the pool to the new backuppc account.
+
+        - name: Create the backuppc group with the gid of the pool
+          become: true
+          ansible.builtin.group:
+            name: backuppc
+            gid: "{{ install_previous_pool.stat.gid }}"
+            system: true
+
+        - name: Create the backuppc account with the uid of the pool
+          become: true
+          ansible.builtin.user:
+            name: backuppc
+            uid: "{{ install_previous_pool.stat.uid }}"
+            group: backuppc
+            comment: BackupPC,,,
+            home: "{{ backuppc_directory_backup }}"
+            shell: /bin/sh
+            system: true
+            create_home: false
+
+    - name: Check that the pool belongs to the backuppc account
+      when: "'backuppc' in ansible_facts.getent_passwd"
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.getent_passwd['backuppc'][1] == install_previous_pool.stat.uid | string
+          - ansible_facts.getent_passwd['backuppc'][2] == install_previous_pool.stat.gid | string
+        fail_msg: >-
+          {{ backuppc_directory_backup }}/pc belongs to {{ install_previous_pool.stat.uid }}:{{ install_previous_pool.stat.gid }},
+          the backuppc account is {{ ansible_facts.getent_passwd['backuppc'][1] }}:{{ ansible_facts.getent_passwd['backuppc'][2] }}:
+          stop backuppc and chown -R the pool (or usermod/groupmod the account).
+
 - name: Ensure backuppc is installed
   become: true
   ansible.builtin.apt:
