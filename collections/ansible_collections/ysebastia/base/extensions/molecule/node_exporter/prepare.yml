@@ -1,0 +1,23 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../../../../../../../.config/molecule/prepare.yml
+
+# node-exporter comes from EPEL on RHEL.
+- name: EPEL
+  hosts: all
+  tasks:
+    - name: Enable EPEL
+      ansible.builtin.include_role:
+        name: ysebastia.base.repos_epel
+      vars:
+        enable_repositories_epel: true
+
+# Each instance is its own CA (pki_ca_host defaults to the host itself).
+- name: Internal CA
+  hosts: all
+  tasks:
+    - name: Create the CA
+      ansible.builtin.include_role:
+        name: ysebastia.base.pki_ca
+      vars:
+        enable_pki_ca: true

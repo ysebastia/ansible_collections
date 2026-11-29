@@ -1,77 +1,88 @@
 ---
-- name: Generate certificate
-  delegate_to: "{{ pki_ca_host }}"
-  block:
-    - name: Create private key for new certificate
-      become: true
-      community.crypto.openssl_privatekey:
-        path: "{{ pki_ca_path }}private/{{ pki_server_host }}.key"
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
 
-    - name: Create certificate signing request (CSR) for new certificate
-      become: true
+# The key is generated and kept on the CA host, then copied to the server.
+- name: Sign the certificate on the CA host
+  delegate_to: "{{ pki_ca_host }}"
+  become: true
+  block:
+    - name: Create private key for the certificate
+      community.crypto.openssl_privatekey:
+        path: "{{ pki_ca_path }}private/{{ pki_server_name }}.key"
+
+    - name: Create certificate signing request (CSR)
       community.crypto.openssl_csr_pipe:
-        privatekey_path: "{{ pki_ca_path }}private/{{ pki_server_host }}.key"
+        privatekey_path: "{{ pki_ca_path }}private/{{ pki_server_name }}.key"
         subject_alt_name: "{{ pki_server_san }}"
-      register: server_csr
+      register: pki_server_csr
       changed_when: false
 
-    - name: Check whether certificate exists
-      become: true
+    - name: Check whether the certificate exists
       ansible.builtin.stat:
-        path: "{{ pki_ca_path }}certs/{{ pki_server_host }}.pem"
-      register: server_certificate_exists
+        path: "{{ pki_ca_path }}certs/{{ pki_server_name }}.pem"
+      register: pki_server_existing
 
-    - name: Read existing certificate if exists
-      become: true
+    - name: Check whether the certificate is still valid in pki_server_renew_days
+      community.crypto.x509_certificate_info:
+        path: "{{ pki_ca_path }}certs/{{ pki_server_name }}.pem"
+        valid_at:
+          renew: "+{{ pki_server_renew_days }}d"
+      register: pki_server_existing_info
+      when: pki_server_existing.stat.exists
+
+    - name: Read the certificate to keep
       ansible.builtin.slurp:
-        src: "{{ pki_ca_path }}certs/{{ pki_server_host }}.pem"
-      when: server_certificate_exists.stat.exists
-      register: server_certificate
+        src: "{{ pki_ca_path }}certs/{{ pki_server_name }}.pem"
+      register: pki_server_existing_content
+      when:
+        - pki_server_existing.stat.exists
+        - pki_server_existing_info.valid_at.renew
 
-    - name: Sign certificate with our CA
-      become: true
+    # Kept as is while it matches the CSR (same key and SAN) and does not
+    # expire within pki_server_renew_days; signed again otherwise.
+    - name: Sign the certificate with the CA
       community.crypto.x509_certificate_pipe:
-        content: "{{ (server_certificate.content | b64decode) if server_certificate_exists.stat.exists else omit }}"
-        csr_content: "{{ server_csr.csr }}"
+        content: "{{ (pki_server_existing_content.content | b64decode) if pki_server_existing_content.content is defined else omit }}"
+        csr_content: "{{ pki_server_csr.csr }}"
         provider: ownca
         ownca_path: "{{ pki_ca_path }}certs/{{ pki_ca_file }}"
         ownca_privatekey_path: "{{ pki_ca_path }}private/ca-{{ pki_ca_name }}.key"
         ownca_privatekey_passphrase: "{{ pki_ca_secret_passphrase }}"
-        ownca_not_after: +3650d
+        ownca_not_after: "{{ pki_server_not_after }}"
         ownca_not_before: "-1d"
-      register: server_certificate
-      notify:
-        - Write certificate file
+      register: pki_server_certificate
 
-    - name: Force write certificate
-      ansible.builtin.meta: flush_handlers
+    - name: Store the certificate on the CA host
+      ansible.builtin.copy:
+        dest: "{{ pki_ca_path }}certs/{{ pki_server_name }}.pem"
+        content: "{{ pki_server_certificate.certificate }}"
+        owner: "{{ pki_ca_owner }}"
+        group: "{{ pki_ca_group }}"
+        mode: "0644"
 
-    - name: Read the public certificate on CA
-      become: true
+    - name: Read the private key on the CA host
       ansible.builtin.slurp:
-        src: "{{ pki_ca_path }}certs/{{ pki_server_host }}.pem"
-      register: server_public_certificate
+        src: "{{ pki_ca_path }}private/{{ pki_server_name }}.key"
+      register: pki_server_private_key
+      no_log: true
 
-    - name: Read the private certificate on CA
-      become: true
-      ansible.builtin.slurp:
-        src: "{{ pki_ca_path }}private/{{ pki_server_host }}.key"
-      register: server_private_certificate
-
-- name: Write public certificate file on server
+- name: Write the certificate on the server
   become: true
   ansible.builtin.copy:
-    dest: "{{ pki_path }}certs/{{ pki_server_host }}.pem"
-    content: "{{ server_public_certificate.content | b64decode }}"
+    dest: "{{ pki_server_cert_dest }}"
+    content: "{{ pki_server_certificate.certificate }}"
     owner: "{{ pki_server_owner }}"
-    group: "{{ pki_server_owner }}"
+    group: "{{ pki_server_group }}"
     mode: "{{ pki_server_mode }}"
 
-- name: Write private certificate file on server
+- name: Write the private key on the server
   become: true
   ansible.builtin.copy:
-    dest: "{{ pki_server_private }}{{ pki_server_host }}.key"
-    content: "{{ server_private_certificate.content | b64decode }}"
-    owner: "{{ pki_server_owner }}"
-    group: "{{ pki_server_owner }}"
-    mode: "{{ pki_server_mode }}"
+    dest: "{{ pki_server_key_dest }}"
+    content: "{{ pki_server_private_key.content | b64decode }}"
+    owner: "{{ pki_server_key_owner }}"
+    group: "{{ pki_server_key_group }}"
+    mode: "{{ pki_server_key_mode }}"
+  diff: false
+  no_log: true

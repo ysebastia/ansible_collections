@@ -1,0 +1,32 @@
+---
+- name: Create the node_exporter configuration directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ node_exporter_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ node_exporter_user }}"
+    mode: "0750"
+
+- name: Sign the node_exporter certificate with the internal CA
+  ansible.builtin.include_role:
+    name: ysebastia.base.pki_server
+  vars:
+    enable_pki_server: true
+    pki_server_name: "{{ inventory_hostname_short }}-node_exporter"
+    pki_server_san: "{{ node_exporter_tls_san }}"
+    pki_server_cert_dest: "{{ node_exporter_config_dir }}/node_exporter.crt"
+    pki_server_key_dest: "{{ node_exporter_config_dir }}/node_exporter.key"
+    pki_server_key_group: "{{ node_exporter_user }}"
+    pki_server_key_mode: "0640"
+  when: node_exporter_tls | bool
+
+- name: Write web-config.yml
+  become: true
+  ansible.builtin.template:
+    src: web-config.yml.j2
+    dest: "{{ node_exporter_config_dir }}/web-config.yml"
+    owner: root
+    group: "{{ node_exporter_user }}"
+    mode: "0640"
+  diff: false

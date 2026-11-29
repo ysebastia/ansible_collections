@@ -1,3 +1,20 @@
 ---
 ansible_action: converge
 enable_base_node_exporter: true
+# Sources allowed to reach 9100/tcp (firewalld rich rules in the default zone).
+# Empty: the port is open to every source (previous behaviour). A laptop on a
+# foreign network keeps the port closed to everyone but these addresses.
+# Sources removed from the list keep their rule: run cleanup first.
+node_exporter_allowed_sources: []
+# HTTPS (web-config.yml) with a certificate signed by the internal CA
+# (ysebastia.base.pki_server: the inventory must define pki_ca_host, pki_ca_name
+# and pki_ca_secret_passphrase). Renewed by pki_server before expiry; node_exporter
+# reloads certificate and web config at each request (no restart).
+node_exporter_tls: false
+node_exporter_tls_san:
+  - "DNS:{{ inventory_hostname }}"
+# Basic auth: {user: plain password} (from a vault). Hashed with bcrypt on the
+# controller, salt derived from host and user: same hash at every run.
+# Empty: no authentication.
+node_exporter_basic_auth_users: {}
+node_exporter_config_dir: /etc/node_exporter

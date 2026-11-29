@@ -8,10 +8,26 @@ pki_ca_file: "ca-{{ pki_ca_name }}.pem"
 pki_ca_owner: root
 pki_ca_path: "~/pki/{{ pki_ca_name }}/"
 pki_ca_secret_passphrase: "ansible"
-pki_server_group: root
 pki_server_host: "{{ inventory_hostname_short }}"
-pki_server_mode: "0640"
-pki_server_owner: root
-pki_server_private: "{{ pki_path }}private/"
+# Base name of the key and certificate, on the CA and on the server. A service
+# gets its own certificate with its own name, e.g.
+# "{{ inventory_hostname_short }}-node_exporter".
+pki_server_name: "{{ pki_server_host }}"
 pki_server_san:
   - "DNS:{{ inventory_hostname }}"
+# Validity of a new certificate, and renewal: a certificate expiring within
+# pki_server_renew_days is signed again at the next run (same key).
+pki_server_not_after: "+730d"
+pki_server_renew_days: 60
+# Certificate (public) on the server.
+pki_server_cert_dest: "{{ pki_path }}certs/{{ pki_server_name }}.pem"
+pki_server_owner: root
+pki_server_group: root
+pki_server_mode: "0644"
+# Private key on the server: readable by its owner only unless the service
+# reading it needs the group (e.g. key_group: prometheus, key_mode: "0640").
+pki_server_private: "{{ pki_path }}private/"
+pki_server_key_dest: "{{ pki_server_private }}{{ pki_server_name }}.key"
+pki_server_key_owner: root
+pki_server_key_group: "{{ pki_server_group }}"
+pki_server_key_mode: "0600"

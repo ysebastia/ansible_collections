@@ -1,0 +1,10 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify pki_server"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.pki_server"
+      vars:
+        ansible_action: verify
+        enable_pki_server: true

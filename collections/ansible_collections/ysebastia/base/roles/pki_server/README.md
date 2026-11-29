@@ -15,11 +15,19 @@ Sign server certificate
   - [pki_ca_owner](#pki_ca_owner)
   - [pki_ca_path](#pki_ca_path)
   - [pki_ca_secret_passphrase](#pki_ca_secret_passphrase)
+  - [pki_server_cert_dest](#pki_server_cert_dest)
   - [pki_server_group](#pki_server_group)
   - [pki_server_host](#pki_server_host)
+  - [pki_server_key_dest](#pki_server_key_dest)
+  - [pki_server_key_group](#pki_server_key_group)
+  - [pki_server_key_mode](#pki_server_key_mode)
+  - [pki_server_key_owner](#pki_server_key_owner)
   - [pki_server_mode](#pki_server_mode)
+  - [pki_server_name](#pki_server_name)
+  - [pki_server_not_after](#pki_server_not_after)
   - [pki_server_owner](#pki_server_owner)
   - [pki_server_private](#pki_server_private)
+  - [pki_server_renew_days](#pki_server_renew_days)
   - [pki_server_san](#pki_server_san)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -105,6 +113,14 @@ pki_ca_path: ~/pki/{{ pki_ca_name }}/
 pki_ca_secret_passphrase: ansible
 ```
 
+### pki_server_cert_dest
+
+#### Default value
+
+```YAML
+pki_server_cert_dest: '{{ pki_path }}certs/{{ pki_server_name }}.pem'
+```
+
 ### pki_server_group
 
 #### Default value
@@ -121,12 +137,60 @@ pki_server_group: root
 pki_server_host: '{{ inventory_hostname_short }}'
 ```
 
+### pki_server_key_dest
+
+#### Default value
+
+```YAML
+pki_server_key_dest: '{{ pki_server_private }}{{ pki_server_name }}.key'
+```
+
+### pki_server_key_group
+
+#### Default value
+
+```YAML
+pki_server_key_group: '{{ pki_server_group }}'
+```
+
+### pki_server_key_mode
+
+#### Default value
+
+```YAML
+pki_server_key_mode: '0600'
+```
+
+### pki_server_key_owner
+
+#### Default value
+
+```YAML
+pki_server_key_owner: root
+```
+
 ### pki_server_mode
 
 #### Default value
 
 ```YAML
-pki_server_mode: '0640'
+pki_server_mode: '0644'
+```
+
+### pki_server_name
+
+#### Default value
+
+```YAML
+pki_server_name: '{{ pki_server_host }}'
+```
+
+### pki_server_not_after
+
+#### Default value
+
+```YAML
+pki_server_not_after: +730d
 ```
 
 ### pki_server_owner
@@ -143,6 +207,14 @@ pki_server_owner: root
 
 ```YAML
 pki_server_private: '{{ pki_path }}private/'
+```
+
+### pki_server_renew_days
+
+#### Default value
+
+```YAML
+pki_server_renew_days: 60
 ```
 
 ### pki_server_san

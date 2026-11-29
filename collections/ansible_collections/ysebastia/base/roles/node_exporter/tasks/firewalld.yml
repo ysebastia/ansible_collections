@@ -1,8 +1,17 @@
 ---
-- name: Allow node_exporter traffic on port 9100/tcp
+- name: Allow node_exporter traffic on port 9100/tcp from any source
   become: true
   ansible.posix.firewalld:
     port: "9100/tcp"
     permanent: true
     immediate: true
+    state: "{{ 'enabled' if node_exporter_allowed_sources | length == 0 else 'disabled' }}"
+
+- name: Allow node_exporter traffic on port 9100/tcp from node_exporter_allowed_sources
+  become: true
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ item }}" port port="9100" protocol="tcp" accept'
+    permanent: true
+    immediate: true
     state: enabled
+  loop: "{{ node_exporter_allowed_sources }}"
