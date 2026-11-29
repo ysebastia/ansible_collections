@@ -1,1 +1,12 @@
 ---
+- name: Remove legacy hashicorp.list repository file
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/hashicorp.list
+    state: absent
+# Also removes the signing key stored in /etc/apt/keyrings/hashicorp.*
+- name: Remove Hashicorp repository
+  become: true
+  ansible.builtin.deb822_repository:
+    name: hashicorp
+    state: absent

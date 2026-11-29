@@ -1,1 +1,26 @@
 ---
+# The key files are shipped by the release packages: they identify the keys to
+# remove from the RPM database, so they are read before the packages are removed.
+- name: Stat RPMFUSION GPG Keys
+  ansible.builtin.stat:
+    path: "/etc/pki/rpm-gpg/RPM-GPG-KEY-rpmfusion-{{ item }}-el-{{ ansible_facts.distribution_major_version }}"
+  loop:
+    - free
+    - nonfree
+  register: rpmfusion_key_files
+- name: Remove RPMFUSION GPG Keys
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ item.stat.path }}"
+    state: absent
+  loop: "{{ rpmfusion_key_files.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+# Packages installed from RPM Fusion are kept, without updates.
+- name: Remove RPMFUSION-FREE and RPMFUSION-NONFREE repositories
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - rpmfusion-free-release
+      - rpmfusion-nonfree-release
+    state: absent

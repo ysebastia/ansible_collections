@@ -2,6 +2,13 @@
 - name: Converge
   hosts: all
   tasks:
+    # rpmfusion-*-release requires epel-release
+    - name: "Include epel"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.repos_epel"
+      vars:
+        enable_repositories_epel: true
+        epel_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
     - name: "Include rpmfusion"
       ansible.builtin.include_role:
         name: "ysebastia.base.repos_rpmfusion"

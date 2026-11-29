@@ -1,1 +1,12 @@
 ---
+- name: Remove legacy docker-ce.list repository file
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/docker-ce.list
+    state: absent
+# Also removes the signing key stored in /etc/apt/keyrings/docker-ce.*
+- name: Remove Docker-CE repository
+  become: true
+  ansible.builtin.deb822_repository:
+    name: docker-ce
+    state: absent

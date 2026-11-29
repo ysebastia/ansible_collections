@@ -1,1 +1,7 @@
 ---
+- name: Remove PROXY from APT
+  become: true
+  ansible.builtin.lineinfile:
+    state: absent
+    path: /etc/apt/apt.conf
+    regexp: ^Acquire::http::Proxy

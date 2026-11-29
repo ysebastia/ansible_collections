@@ -7,6 +7,7 @@ Configure Docker-CE repository
 - [Requirements](#requirements)
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
+  - [docker_ce_key_fingerprint](#docker_ce_key_fingerprint)
   - [enable_repositories_docker_ce](#enable_repositories_docker_ce)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -26,6 +27,14 @@ Configure Docker-CE repository
 
 ```YAML
 ansible_action: converge
+```
+
+### docker_ce_key_fingerprint
+
+#### Default value
+
+```YAML
+docker_ce_key_fingerprint: 060A61C51B558A7F742B77AAC52FEB6B621E9F35
 ```
 
 ### enable_repositories_docker_ce

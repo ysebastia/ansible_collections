@@ -1,1 +1,20 @@
 ---
+# The key file is shipped by epel-release: it identifies the key to remove
+# from the RPM database, so it is read before the package is removed.
+- name: Stat EPEL GPG Key
+  ansible.builtin.stat:
+    path: "/etc/pki/rpm-gpg/RPM-GPG-KEY-EPEL-{{ ansible_facts.distribution_major_version }}"
+  register: epel_key_file
+- name: Remove EPEL GPG Key
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ epel_key_file.stat.path }}"
+    state: absent
+  when: epel_key_file.stat.exists
+# Removes epel.repo, epel-testing.repo and epel-cisco-openh264.repo.
+# Packages installed from EPEL are kept, without updates.
+- name: Remove EPEL repository
+  become: true
+  ansible.builtin.dnf:
+    name: epel-release
+    state: absent

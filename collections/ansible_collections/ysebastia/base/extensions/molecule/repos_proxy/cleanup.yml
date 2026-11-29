@@ -12,5 +12,6 @@
       ansible.builtin.include_role:
         name: "ysebastia.base.repos_proxy"
       vars:
+        enable_repositories_proxy: true
         ansible_action: cleanup
       when: wait_for_instances.elapsed < 10

@@ -12,5 +12,13 @@
       ansible.builtin.include_role:
         name: "ysebastia.base.repos_rpmfusion"
       vars:
+        enable_repositories_rpmfusion: true
+        ansible_action: cleanup
+      when: wait_for_instances.elapsed < 10
+    - name: "Cleanup epel"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.repos_epel"
+      vars:
+        enable_repositories_epel: true
         ansible_action: cleanup
       when: wait_for_instances.elapsed < 10

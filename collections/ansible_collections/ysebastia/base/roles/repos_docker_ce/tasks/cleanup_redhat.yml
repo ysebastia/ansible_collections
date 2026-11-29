@@ -1,1 +1,12 @@
 ---
+- name: Remove Docker-CE repository
+  become: true
+  ansible.builtin.yum_repository:
+    name: docker-ce-stable
+    file: docker-ce
+    state: absent
+- name: Remove Docker-CE signing key
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ docker_ce_key_fingerprint }}"
+    state: absent
