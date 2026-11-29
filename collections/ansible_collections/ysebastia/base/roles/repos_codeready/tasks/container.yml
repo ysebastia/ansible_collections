@@ -1,0 +1,13 @@
+---
+# In a container (molecule), the host shares its entitlements through
+# /run/secrets: the Red Hat repositories are available, but
+# subscription-manager runs in container mode and refuses to manage them.
+- name: Detect subscription-manager container mode
+  ansible.builtin.stat:
+    path: /run/secrets/etc-pki-entitlement
+  register: codeready_entitlement_secrets
+- name: Ensure dnf config-manager is installed in container mode
+  become: true
+  ansible.builtin.package:
+    name: python3-dnf-plugins-core
+  when: codeready_entitlement_secrets.stat.exists
