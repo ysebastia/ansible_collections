@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include kdump"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.kdump"
+      vars:
+        enable_base_kdump: true
+        kdump_enabled: false

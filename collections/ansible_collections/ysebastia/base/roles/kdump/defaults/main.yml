@@ -1,0 +1,13 @@
+---
+ansible_action: converge
+enable_base_kdump: false
+# true: kdump installed and enabled (RHEL default, crash dumps in /var/crash).
+# false: kdump packages removed, crashkernel= removed from the kernel command
+# line (memory reserved at boot: 192 MB to 1 GB depending on RAM) and kdump
+# initramfs deleted from /boot (~50 MB per kernel). The packages must go, not
+# only the service: their kernel-install hook adds crashkernel= back to every
+# new kernel. The reserved memory is released at the next reboot.
+kdump_enabled: true
+# RHEL 10 split kdump-utils (service) from kexec-tools; removing kexec-tools
+# also removes kdump-utils, makedumpfile and the dracut modules only kdump uses.
+kdump_packages: "{{ ['kdump-utils', 'kexec-tools'] if ansible_facts.distribution_major_version | int >= 10 else ['kexec-tools'] }}"

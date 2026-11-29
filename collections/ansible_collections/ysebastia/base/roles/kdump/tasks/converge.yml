@@ -1,0 +1,18 @@
+---
+- name: Ensure kdump is installed
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ kdump_packages }}"
+    state: present
+  when: kdump_enabled | bool
+
+- name: Ensure kdump is enabled
+  become: true
+  ansible.builtin.systemd_service:
+    name: kdump.service
+    enabled: true
+  when: kdump_enabled | bool
+
+- name: Remove kdump
+  ansible.builtin.include_tasks: remove.yml
+  when: not kdump_enabled | bool

@@ -1,0 +1,11 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify kdump"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.kdump"
+      vars:
+        ansible_action: verify
+        enable_base_kdump: true
+        kdump_enabled: false

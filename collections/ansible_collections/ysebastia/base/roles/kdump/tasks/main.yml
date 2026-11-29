@@ -1,0 +1,7 @@
+---
+- name: Configure KDUMP if enable_base_kdump is defined
+  ansible.builtin.include_tasks: "{{ ansible_action }}.yml"
+  when:
+    - enable_base_kdump | bool
+    - ansible_action in ['converge', 'cleanup', 'verify']
+    - ansible_facts.os_family == "RedHat"

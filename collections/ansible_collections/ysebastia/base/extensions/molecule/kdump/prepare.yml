@@ -1,0 +1,27 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../../../../../../../.config/molecule/prepare.yml
+
+# State of an installed RHEL: kdump packages and crashkernel= in the grub
+# defaults (no bootloader in the containers: grubby is skipped).
+- name: Installed kdump
+  hosts: all
+  tasks:
+    - name: Install kdump packages
+      ansible.builtin.include_role:
+        name: ysebastia.base.kdump
+      vars:
+        enable_base_kdump: true
+        kdump_enabled: true
+
+    - name: Add crashkernel to /etc/default/grub
+      become: true
+      ansible.builtin.copy:
+        content: |
+          GRUB_TIMEOUT=5
+          GRUB_CMDLINE_LINUX="crashkernel=1G-2G:192M,2G-64G:256M,64G-:512M rhgb quiet"
+        dest: /etc/default/grub
+        owner: root
+        group: root
+        mode: "0644"
+      when: ansible_facts.os_family == "RedHat"
