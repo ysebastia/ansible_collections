@@ -56,6 +56,9 @@
 - name: Configure JOURNALD
   ansible.builtin.include_role:
     name: ysebastia.base.journald
+- name: Configure KDUMP
+  ansible.builtin.include_role:
+    name: ysebastia.base.kdump
 - name: Configure FWUPD
   ansible.builtin.include_role:
     name: ysebastia.base.fwupd
