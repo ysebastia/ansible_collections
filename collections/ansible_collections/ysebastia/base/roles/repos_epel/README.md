@@ -8,6 +8,7 @@ Configure EPEL repository
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [enable_repositories_epel](#enable_repositories_epel)
+  - [epel_metalink_https_only](#epel_metalink_https_only)
   - [epel_supported_os](#epel_supported_os)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -35,6 +36,14 @@ ansible_action: converge
 
 ```YAML
 enable_repositories_epel: false
+```
+
+### epel_metalink_https_only
+
+#### Default value
+
+```YAML
+epel_metalink_https_only: true
 ```
 
 ### epel_supported_os

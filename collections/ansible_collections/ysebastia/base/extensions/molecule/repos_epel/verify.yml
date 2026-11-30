@@ -1,0 +1,17 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Read the EPEL metalinks
+      ansible.builtin.command: grep -h '^metalink=' /etc/yum.repos.d/epel.repo /etc/yum.repos.d/epel-testing.repo
+      register: verify_epel_metalinks
+      changed_when: false
+      when: ansible_facts.os_family == "RedHat"
+    - name: Every EPEL metalink is restricted to https mirrors
+      ansible.builtin.assert:
+        that:
+          - verify_epel_metalinks.stdout_lines | length > 0
+          - verify_epel_metalinks.stdout_lines | reject('search', '&protocol=https$') | list | length == 0
+        quiet: true
+      when: verify_epel_metalinks is not skipped
