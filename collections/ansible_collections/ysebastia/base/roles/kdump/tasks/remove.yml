@@ -18,6 +18,7 @@
     argv: [grubby, --info=ALL]
   register: kdump_grubby_info
   changed_when: false
+  check_mode: false
   when: kdump_grubby.stat.exists
 
 - name: Remove crashkernel from the boot entries
@@ -30,16 +31,24 @@
     - "'crashkernel=' in kdump_grubby_info.stdout"
 
 # Defaults for kernels installed later (grub2-mkconfig, kernel-install).
-- name: Remove crashkernel from the default kernel command lines
-  become: true
-  ansible.builtin.replace:
+# /etc/kernel/cmdline does not always exist: only existing files are edited.
+- name: Check the default kernel command lines
+  ansible.builtin.stat:
     path: "{{ item }}"
-    regexp: '\s*crashkernel=\S+'
-    replace: ""
   loop:
     - /etc/default/grub
     - /etc/kernel/cmdline
-  failed_when: false
+  register: kdump_cmdline_files
+
+- name: Remove crashkernel from the default kernel command lines
+  become: true
+  ansible.builtin.replace:
+    path: "{{ item.stat.path }}"
+    regexp: '\s*crashkernel=\S+'
+    replace: ""
+  loop: "{{ kdump_cmdline_files.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.stat.path }}"
 
 - name: Find kdump initramfs in /boot
   ansible.builtin.find:

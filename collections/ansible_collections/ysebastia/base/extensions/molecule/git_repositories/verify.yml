@@ -59,3 +59,21 @@
           ansible.builtin.assert:
             that:
               - "'work-in-progress.txt' in ansible_failed_result.msg | string"
+
+    # --check must not blind the guard: the inspection runs in check mode too.
+    - name: Check must fail on uncommitted work, also in check mode
+      check_mode: true
+      block:
+        - name: Run check in check mode
+          ansible.builtin.include_role:
+            name: ysebastia.base.git_repositories
+          vars:
+            ansible_action: check
+        - name: Check did not fail in check mode
+          ansible.builtin.fail:
+            msg: check should have failed in check mode
+      rescue:
+        - name: Check failed in check mode as expected
+          ansible.builtin.assert:
+            that:
+              - "'work-in-progress.txt' in ansible_failed_result.msg | string"
