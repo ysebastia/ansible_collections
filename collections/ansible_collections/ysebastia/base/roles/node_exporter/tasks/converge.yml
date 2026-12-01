@@ -2,6 +2,18 @@
 - name: Install packages by operating system
   ansible.builtin.include_tasks: "install_{{ ansible_facts.os_family | lower }}.yml"
 
+# In check mode the package is not installed yet on a new host: its ARGS file
+# and its service do not exist, so the tasks using them are skipped.
+- name: Check the node_exporter environment file
+  ansible.builtin.stat:
+    path: "{{ node_exporter_environment_file }}"
+  register: node_exporter_environment
+
+- name: Package not installed in check mode
+  ansible.builtin.debug:
+    msg: "Check mode: {{ node_exporter_environment_file }} does not exist yet, ARGS and service tasks skipped."
+  when: ansible_check_mode and not node_exporter_environment.stat.exists
+
 - name: Configure FIREWALLD if enable_base_firewalld is defined
   when: enable_base_firewalld | default(false) | bool
   ansible.builtin.include_tasks: firewalld.yml
@@ -19,7 +31,9 @@
     regexp: "^ARGS="
     line: 'ARGS="--web.config.file={{ node_exporter_config_dir }}/web-config.yml"'
   notify: Restart node_exporter
-  when: node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0
+  when:
+    - node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0
+    - node_exporter_environment.stat.exists or not ansible_check_mode
 
 - name: Remove the web config flag
   become: true
@@ -28,7 +42,9 @@
     regexp: ' ?--web\.config\.file=\S+?(?=["'' ]|$)'
     replace: ""
   notify: Restart node_exporter
-  when: not (node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0)
+  when:
+    - not (node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0)
+    - node_exporter_environment.stat.exists or not ansible_check_mode
 
 - name: Ensure node_exporter is running and enabled at boot
   become: true
@@ -36,3 +52,4 @@
     name: "{{ node_exporter_service }}"
     state: started
     enabled: true
+  when: node_exporter_environment.stat.exists or not ansible_check_mode
