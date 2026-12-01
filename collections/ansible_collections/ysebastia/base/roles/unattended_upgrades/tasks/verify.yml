@@ -1,0 +1,28 @@
+---
+- name: Check effective configuration on Debian
+  when: ansible_facts.os_family == "Debian"
+  block:
+    - name: Dump effective APT configuration
+      ansible.builtin.command: apt-config dump Unattended-Upgrade
+      register: unattended_upgrades_verify_config
+      changed_when: false
+
+    - name: Check that only security origins are allowed, and the report settings
+      ansible.builtin.assert:
+        that:
+          - unattended_upgrades_verify_config.stdout is search('label=Debian-Security')
+          - unattended_upgrades_verify_config.stdout is not search('label=Debian";')
+          - unattended_upgrades_verify_config.stdout is search('Unattended-Upgrade::Mail "' ~ unattended_upgrades_mail ~ '"')
+          - unattended_upgrades_verify_config.stdout is search('Unattended-Upgrade::MailReport "' ~ unattended_upgrades_mail_report ~ '"')
+
+    - name: Dump periodic configuration
+      ansible.builtin.command: apt-config dump APT::Periodic
+      register: unattended_upgrades_verify_periodic
+      changed_when: false
+
+    - name: Check periodic runs
+      ansible.builtin.assert:
+        that:
+          - unattended_upgrades_verify_periodic.stdout is search('APT::Periodic::Update-Package-Lists "' ~ unattended_upgrades_update_package_lists ~ '"')
+          - unattended_upgrades_verify_periodic.stdout is search('APT::Periodic::Unattended-Upgrade "' ~ unattended_upgrades_unattended_upgrade ~ '"')
+          - unattended_upgrades_verify_periodic.stdout is search('APT::Periodic::AutocleanInterval "' ~ unattended_upgrades_autoclean_interval ~ '"')

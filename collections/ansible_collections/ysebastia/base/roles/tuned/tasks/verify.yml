@@ -1,0 +1,41 @@
+---
+- name: Find the custom profiles directory
+  ansible.builtin.include_tasks: profiles_dir.yml
+
+- name: Read the active profile
+  ansible.builtin.slurp:
+    src: /etc/tuned/active_profile
+  register: tuned_verify_active
+
+- name: Check the active profile
+  ansible.builtin.assert:
+    that:
+      - (tuned_verify_active.content | b64decode | trim) == tuned_profile
+
+- name: Read custom profiles
+  ansible.builtin.slurp:
+    src: "{{ tuned_profiles_dir }}/{{ item.name }}/tuned.conf"
+  loop: "{{ tuned_custom_profiles_present }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: tuned_verify_profiles
+
+- name: Check custom profiles match their definition
+  vars:
+    tuned_verify_expected: "{{ lookup('ansible.builtin.template', 'tuned.conf.j2', template_vars={'item': item.item}) }}"
+  ansible.builtin.assert:
+    that:
+      - (item.content | b64decode) == tuned_verify_expected
+    fail_msg: "{{ tuned_profiles_dir }}/{{ item.item.name }}/tuned.conf differs from tuned_custom_profiles"
+  loop: "{{ tuned_verify_profiles.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Check removed custom profiles are gone
+  ansible.builtin.stat:
+    path: "{{ tuned_profiles_dir }}/{{ item.name }}"
+  loop: "{{ tuned_custom_profiles_absent }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: tuned_verify_absent
+  failed_when: tuned_verify_absent.stat.exists

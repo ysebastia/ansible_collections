@@ -1,0 +1,45 @@
+---
+- name: Ensure journald drop-in directory exists
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Configure journald storage
+  become: true
+  ansible.builtin.template:
+    src: templates/etc/systemd/journald.conf.d/50-ansible.conf.j2
+    dest: /etc/systemd/journald.conf.d/50-ansible.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Restart journald
+
+# journald only writes to /var/log/journal if the directory exists: on EL the
+# tmpfiles rule is "z" (adjusts an existing directory, never creates it).
+- name: Create /var/log/journal
+  become: true
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    owner: root
+    group: systemd-journal
+    mode: "2755"
+  register: journald_dir
+  when: journald_storage == 'persistent'
+  notify:
+    - Restart journald
+    - Flush journal to disk
+
+# The tmpfiles rules add the ACLs (systemd-journal, wheel/adm readers).
+- name: Apply the tmpfiles rules to /var/log/journal
+  become: true
+  ansible.builtin.command: systemd-tmpfiles --create --prefix /var/log/journal
+  changed_when: true
+  when:
+    - journald_storage == 'persistent'
+    - journald_dir is changed

@@ -1,0 +1,62 @@
+---
+- name: Read libvirt-guests configuration
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ '/etc/default/libvirt-guests' if ansible_facts.os_family == 'Debian' else '/etc/sysconfig/libvirt-guests' }}"
+  register: kvm_libvirt_verify_guests
+
+- name: Check libvirt-guests configuration
+  ansible.builtin.assert:
+    that:
+      - ('ON_SHUTDOWN=' ~ kvm_libvirt_guests_on_shutdown) in (kvm_libvirt_verify_guests.content | b64decode)
+
+- name: Check modular daemons
+  when: kvm_libvirt_modular_daemons | bool
+  block:
+    - name: Read virtqemud unit
+      become: true
+      ansible.builtin.systemd_service:
+        name: virtqemud.service
+      register: kvm_libvirt_verify_virtqemud
+
+    - name: Read libvirtd unit
+      become: true
+      ansible.builtin.systemd_service:
+        name: libvirtd.service
+      register: kvm_libvirt_verify_libvirtd
+
+    - name: Check libvirtd is disabled
+      ansible.builtin.assert:
+        that:
+          - kvm_libvirt_verify_libvirtd.status.UnitFileState == 'disabled'
+
+    - name: Check virtqemud waits for the network
+      ansible.builtin.assert:
+        that:
+          - kvm_libvirt_verify_virtqemud.status.After is search('network-online.target')
+          - kvm_libvirt_verify_virtqemud.status.Wants is search('network-online.target')
+      when: kvm_libvirt_wait_network_online | bool
+
+- name: Check unwanted packages are absent (EL only, as in install_redhat.yml)
+  when:
+    - ansible_facts.os_family == 'RedHat'
+    - kvm_libvirt_packages_absent | length > 0
+  block:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+
+    - name: Check unwanted packages are absent
+      ansible.builtin.assert:
+        that:
+          - kvm_libvirt_packages_absent | intersect(ansible_facts.packages.keys() | list) | length == 0
+
+- name: Read the polkit remote access rule
+  become: true
+  ansible.builtin.slurp:
+    src: /etc/polkit-1/localauthority/50-local.d/50-libvirt-remote-access.pkla
+  register: kvm_libvirt_verify_pkla
+
+- name: Check the group allowed to manage libvirt remotely
+  ansible.builtin.assert:
+    that:
+      - ('Identity=unix-group:' ~ kvm_libvirt_remote_access_group ~ ';') in (kvm_libvirt_verify_pkla.content | b64decode)

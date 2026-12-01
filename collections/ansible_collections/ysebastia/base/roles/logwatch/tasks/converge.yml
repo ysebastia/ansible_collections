@@ -22,3 +22,54 @@
     mode: "0755"
   loop:
     - /var/cache/logwatch/
+
+- name: Daily cron script of the distribution
+  ansible.builtin.set_fact:
+    logwatch_daily_cron: "{{ '/etc/cron.daily/00logwatch' if ansible_facts.os_family == 'Debian' else '/etc/cron.daily/0logwatch' }}"
+
+- name: Remove the daily cron script (Debian conffile, stays removed on upgrade)
+  become: true
+  ansible.builtin.file:
+    path: "{{ logwatch_daily_cron }}"
+    state: absent
+  when:
+    - logwatch_frequency in ['weekly', 'disabled']
+    - ansible_facts.os_family == 'Debian'
+
+- name: Replace the daily cron script by a stub (EL config(noreplace), kept on upgrade)
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ logwatch_daily_cron }}"
+    content: |
+      #!/usr/bin/sh
+      # Managed by Ansible (ysebastia.base.logwatch, logwatch_frequency={{ logwatch_frequency }}):
+      # the daily report is disabled{{ ', see /etc/cron.weekly/0logwatch' if logwatch_frequency == 'weekly' else '' }}.
+      exit 0
+    owner: root
+    group: root
+    mode: "0755"
+  when:
+    - logwatch_frequency in ['weekly', 'disabled']
+    - ansible_facts.os_family == 'RedHat'
+
+- name: Weekly cron script
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/cron.weekly/0logwatch
+    content: |
+      #!/bin/sh
+      # Managed by Ansible (ysebastia.base.logwatch): weekly report, Range set in
+      # /etc/logwatch/conf/logwatch.conf.
+      test -x /usr/sbin/logwatch || exit 0
+      /usr/sbin/logwatch --output mail
+    owner: root
+    group: root
+    mode: "0755"
+  when: logwatch_frequency == 'weekly'
+
+- name: Remove the weekly cron script
+  become: true
+  ansible.builtin.file:
+    path: /etc/cron.weekly/0logwatch
+    state: absent
+  when: logwatch_frequency != 'weekly'

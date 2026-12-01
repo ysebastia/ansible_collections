@@ -1,0 +1,14 @@
+---
+# {{ ansible_managed }}
+{% if node_exporter_tls | bool %}
+tls_server_config:
+  cert_file: {{ node_exporter_config_dir }}/node_exporter.crt
+  key_file: {{ node_exporter_config_dir }}/node_exporter.key
+  min_version: TLS12
+{% endif %}
+{% if node_exporter_basic_auth_users | length > 0 %}
+basic_auth_users:
+{% for name, password in node_exporter_basic_auth_users.items() | sort %}
+  {{ name }}: "{{ password | password_hash('bcrypt', salt=((inventory_hostname ~ name) | hash('sha256'))[:21] ~ 'e', rounds=10) }}"
+{% endfor %}
+{% endif %}

@@ -1,0 +1,8 @@
+---
+# A stopped Docker reads daemon.json at its first start.
+- name: Restart docker
+  become: true
+  ansible.builtin.service:
+    name: docker
+    state: restarted
+  when: ansible_facts.services['docker.service'].state | default('') == 'running'

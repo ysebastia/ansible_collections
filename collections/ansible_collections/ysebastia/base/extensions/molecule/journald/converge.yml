@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include journald"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.journald"
+      vars:
+        enable_base_journald: true

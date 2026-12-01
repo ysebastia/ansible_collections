@@ -1,7 +1,8 @@
 ---
+# ssl-cert: group owning the private key directory (vars/debian.yml).
+# python3-cryptography comes from prepare.yml; pip was never used.
 - name: Ensure that packages are installed
   become: true
   ansible.builtin.apt:
     name:
-      - python3-pip
       - ssl-cert

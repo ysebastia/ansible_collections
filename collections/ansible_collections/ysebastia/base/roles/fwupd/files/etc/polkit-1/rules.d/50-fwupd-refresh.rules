@@ -1,0 +1,8 @@
+// Managed by Ansible (ysebastia.base.fwupd): fwupd-refresh.service runs
+// outside any session, where refresh-remote requires auth_admin.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.fwupd.refresh-remote" &&
+        subject.user == "fwupd-refresh") {
+        return polkit.Result.YES;
+    }
+});

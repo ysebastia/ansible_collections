@@ -50,6 +50,18 @@
 - name: Configure DNF
   ansible.builtin.include_role:
     name: ysebastia.base.dnf_conf
+- name: Configure DNF-AUTOMATIC
+  ansible.builtin.include_role:
+    name: ysebastia.base.dnf_automatic
+- name: Configure JOURNALD
+  ansible.builtin.include_role:
+    name: ysebastia.base.journald
+- name: Configure KDUMP
+  ansible.builtin.include_role:
+    name: ysebastia.base.kdump
+- name: Configure FWUPD
+  ansible.builtin.include_role:
+    name: ysebastia.base.fwupd
 - name: Configure MDADM
   ansible.builtin.include_role:
     name: ysebastia.base.mdadm

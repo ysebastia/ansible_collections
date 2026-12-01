@@ -1,6 +1,3 @@
 ---
-- name: Ensure that packages are installed
-  become: true
-  ansible.builtin.dnf:
-    name:
-      - python3-pip
+# Nothing beyond python3-cryptography (prepare.yml): pip was never used, the
+# community.crypto modules rely on the distribution package.

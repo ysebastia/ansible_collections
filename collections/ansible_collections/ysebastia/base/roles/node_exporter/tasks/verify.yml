@@ -1,0 +1,34 @@
+---
+- name: Read node_exporter service state
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ node_exporter_service }}"
+  register: node_exporter_verify_service
+
+- name: Check node_exporter is running
+  ansible.builtin.assert:
+    that:
+      - node_exporter_verify_service.status.ActiveState == 'active'
+
+- name: Read metrics without credentials
+  ansible.builtin.uri:
+    url: "{{ 'https' if node_exporter_tls | bool else 'http' }}://localhost:9100/metrics"
+    validate_certs: false
+    status_code: "{{ [401] if node_exporter_basic_auth_users | length > 0 else [200] }}"
+  register: node_exporter_verify_anonymous
+  retries: 5
+  delay: 2
+  until: node_exporter_verify_anonymous is succeeded
+
+- name: Read metrics with each basic auth user
+  ansible.builtin.uri:
+    url: "{{ 'https' if node_exporter_tls | bool else 'http' }}://localhost:9100/metrics"
+    validate_certs: false
+    url_username: "{{ item.key }}"
+    url_password: "{{ item.value }}"
+    force_basic_auth: true
+    status_code: [200]
+  loop: "{{ node_exporter_basic_auth_users | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true

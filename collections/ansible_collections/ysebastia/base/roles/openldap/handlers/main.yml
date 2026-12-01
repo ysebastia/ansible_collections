@@ -2,3 +2,6 @@
 - name: Enable TLS # noqa no-changed-when
   become: true
   ansible.builtin.command: ldapmodify -H ldapi:/// -Y EXTERNAL -f /root/tls.ldif
+- name: Apply ACL # noqa no-changed-when
+  become: true
+  ansible.builtin.command: ldapmodify -H ldapi:/// -Y EXTERNAL -f /root/acl.ldif

@@ -1,5 +1,7 @@
 ---
+# EPEL package (repos_epel); its unit is prometheus-node-exporter.service,
+# aliased node_exporter.service.
 - name: Ensure node_exporter is installed
   become: true
   ansible.builtin.dnf:
-    name: node_exporter
+    name: node-exporter

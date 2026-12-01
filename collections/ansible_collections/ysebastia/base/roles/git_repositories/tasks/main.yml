@@ -2,7 +2,7 @@
 - name: Manage git repositories if enable_base_git_repositories is defined
   when:
     - enable_base_git_repositories | bool
-    - ansible_action in ['converge', 'check']
+    - ansible_action in ['converge', 'check', 'verify']
     - git_repositories_users | length > 0
   block:
     - name: Ensure git is installed

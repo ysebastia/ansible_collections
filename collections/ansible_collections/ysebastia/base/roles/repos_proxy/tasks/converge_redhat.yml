@@ -1,8 +1,9 @@
 ---
+# An empty repository_https_proxy (host that is itself the proxy) removes the line.
 - name: Configure PROXY in DNF if repository_https_proxy is defined
   become: true
   ansible.builtin.lineinfile:
-    state: present
+    state: "{{ 'present' if repository_https_proxy | length > 0 else 'absent' }}"
     path: /etc/dnf/dnf.conf
     line: proxy={{ repository_https_proxy }}
     regexp: ^proxy=

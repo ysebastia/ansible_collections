@@ -1,0 +1,26 @@
+---
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
+
+- name: Read the certificate on the server
+  become: true
+  community.crypto.x509_certificate_info:
+    path: "{{ pki_server_cert_dest }}"
+    valid_at:
+      renew: "+{{ pki_server_renew_days }}d"
+  register: pki_server_verify_cert
+
+- name: Read the private key on the server
+  become: true
+  ansible.builtin.stat:
+    path: "{{ pki_server_key_dest }}"
+  register: pki_server_verify_key
+
+- name: Check certificate and key
+  ansible.builtin.assert:
+    that:
+      - pki_server_verify_cert.valid_at.renew
+      - pki_server_san | difference(pki_server_verify_cert.subject_alt_name) | length == 0
+      - pki_server_verify_key.stat.exists
+      - pki_server_verify_key.stat.mode == pki_server_key_mode
+      - pki_server_verify_key.stat.pw_name == pki_server_key_owner

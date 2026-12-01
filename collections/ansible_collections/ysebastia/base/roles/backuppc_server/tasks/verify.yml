@@ -1,0 +1,35 @@
+---
+- name: Read the backuppc account
+  ansible.builtin.getent:
+    database: passwd
+    key: backuppc
+
+- name: Read the owner of the pool
+  become: true
+  ansible.builtin.stat:
+    path: "{{ backuppc_directory_backup }}/pc"
+  register: verify_pool
+
+- name: Check that the pool belongs to the backuppc account
+  ansible.builtin.assert:
+    that:
+      - verify_pool.stat.uid | string == ansible_facts.getent_passwd['backuppc'][1]
+      - verify_pool.stat.gid | string == ansible_facts.getent_passwd['backuppc'][2]
+
+# Evaluated like BackupPC does (do FILE): a syntax error or a lost setting fails.
+- name: Read the effective configuration
+  become: true
+  ansible.builtin.command:
+    argv:
+      - perl
+      - -e
+      - >-
+        our %Conf; do '/etc/backuppc/config.pl'; die $@ if $@;
+        print join(' ', $Conf{FullKeepCnt}, $Conf{IncrKeepCnt}, $Conf{BackupZeroFilesIsFatal}, $Conf{XferMethod});
+  register: verify_config
+  changed_when: false
+
+- name: Check the effective configuration
+  ansible.builtin.assert:
+    that:
+      - verify_config.stdout == '8 48 0 rsync'

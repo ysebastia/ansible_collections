@@ -1,0 +1,27 @@
+---
+- name: Gather package facts
+  ansible.builtin.package_facts:
+
+- name: Check kdump packages are installed
+  ansible.builtin.assert:
+    that: kdump_packages | difference(ansible_facts.packages.keys()) | length == 0
+  when: kdump_enabled | bool
+
+- name: Check kdump packages are removed
+  ansible.builtin.assert:
+    that: kdump_packages | intersect(ansible_facts.packages.keys()) | length == 0
+  when: not kdump_enabled | bool
+
+- name: Read /etc/default/grub
+  ansible.builtin.slurp:
+    src: /etc/default/grub
+  register: kdump_verify_grub
+  failed_when: false
+  when: not kdump_enabled | bool
+
+- name: Check crashkernel is gone from /etc/default/grub
+  ansible.builtin.assert:
+    that: "'crashkernel=' not in (kdump_verify_grub.content | b64decode)"
+  when:
+    - not kdump_enabled | bool
+    - kdump_verify_grub.content is defined

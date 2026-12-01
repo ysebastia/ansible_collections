@@ -1,0 +1,27 @@
+---
+- name: Read the journald drop-in
+  ansible.builtin.slurp:
+    src: /etc/systemd/journald.conf.d/50-ansible.conf
+  register: journald_verify_conf
+
+- name: Check the drop-in
+  vars:
+    journald_verify_content: "{{ journald_verify_conf.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - ('Storage=' ~ journald_storage) in journald_verify_content
+      - ('SystemMaxUse=' ~ journald_system_max_use) in journald_verify_content
+
+- name: Check the journal is written to /var/log/journal
+  when: journald_storage == 'persistent'
+  block:
+    - name: Stat the persistent system journal
+      become: true
+      ansible.builtin.stat:
+        path: "/var/log/journal/{{ ansible_facts.machine_id }}/system.journal"
+      register: journald_verify_system
+
+    - name: Check the journal is persistent
+      ansible.builtin.assert:
+        that:
+          - journald_verify_system.stat.exists

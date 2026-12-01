@@ -1,0 +1,16 @@
+---
+- name: Check whether fwupd-refresh.service exists
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/system/fwupd-refresh.service
+  register: fwupd_verify_unit
+
+- name: Stat the polkit rule (rules.d is root/polkitd only)
+  become: true
+  ansible.builtin.stat:
+    path: /etc/polkit-1/rules.d/50-fwupd-refresh.rules
+  register: fwupd_verify_rule
+
+- name: Check the rule is deployed where fwupd-refresh exists
+  ansible.builtin.assert:
+    that:
+      - fwupd_verify_rule.stat.exists or not fwupd_verify_unit.stat.exists

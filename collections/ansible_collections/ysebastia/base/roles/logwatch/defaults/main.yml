@@ -1,3 +1,22 @@
 ---
 ansible_action: converge
 enable_base_logwatch: true
+# How often logwatch mails its report:
+# - daily: distribution default (cron.daily, Range = yesterday);
+# - weekly: one report a week covering the last 7 days (cron.weekly);
+# - disabled: logwatch stays installed but no report is mailed.
+# The distribution cron.daily script is a package config file: on Debian it is
+# removed (dpkg keeps a deleted conffile deleted), on EL it is replaced by a
+# stub (%config(noreplace): rpm keeps the modified file on upgrade). Going back
+# to daily does not restore it: reinstall the package (EL: dnf reinstall
+# logwatch; Debian: apt-get install --reinstall -o Dpkg::Options::=--force-confmiss logwatch).
+logwatch_frequency: daily
+# Period covered by a report; follows logwatch_frequency unless overridden.
+logwatch_range: "{{ 'between -7 days and -1 days' if logwatch_frequency == 'weekly' else 'yesterday' }}"
+# Report detail level: Low, Med or High (or 0 to 10).
+logwatch_detail: Low
+# Report recipient and sender name.
+logwatch_mailto: root
+logwatch_mailfrom: Logwatch
+# Logwatch services left out of the report (logwatch.conf `Service = -name`).
+logwatch_service_to_remove: []

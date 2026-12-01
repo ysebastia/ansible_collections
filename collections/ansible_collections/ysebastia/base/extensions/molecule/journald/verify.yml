@@ -1,0 +1,10 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify journald"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.journald"
+      vars:
+        ansible_action: verify
+        enable_base_journald: true

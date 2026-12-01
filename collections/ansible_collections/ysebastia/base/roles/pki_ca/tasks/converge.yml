@@ -2,12 +2,16 @@
 - name: Prepare PKI
   ansible.builtin.include_tasks: prepare.yml
 
+# regenerate: fail : with a wrong pki_ca_secret_passphrase the module cannot
+# load the existing key and would otherwise create a new one, i.e. a new CA
+# that no client trusts. Failing keeps the existing CA.
 - name: Create private key with password protection
   become: true
   community.crypto.openssl_privatekey:
     path: "{{ pki_ca_path }}private/ca-{{ pki_ca_name }}.key"
     passphrase: "{{ pki_ca_secret_passphrase }}"
     cipher: auto
+    regenerate: fail
 
 - name: Create certificate signing request (CSR) for CA certificate
   become: true

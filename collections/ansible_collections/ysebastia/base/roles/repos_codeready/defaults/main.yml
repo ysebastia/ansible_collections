@@ -2,3 +2,4 @@
 ansible_action: converge
 enable_repositories_codeready: false
 codeready_supported_os: ["redhat"]
+codeready_repository: "codeready-builder-for-rhel-{{ ansible_facts.distribution_major_version }}-x86_64-rpms"

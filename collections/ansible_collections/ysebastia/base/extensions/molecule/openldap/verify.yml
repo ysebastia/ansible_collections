@@ -1,0 +1,26 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Read the access rules of the data database
+      when: ansible_facts.os_family == "Debian"
+      become: true
+      ansible.builtin.command: slapcat -n0 -a "(olcDatabase={1}mdb)"
+      register: openldap_config
+      changed_when: false
+
+    - name: Check that openldap_acl replaced the rules, in order
+      when: ansible_facts.os_family == "Debian"
+      ansible.builtin.assert:
+        that:
+          - openldap_acl_lines | length == 2
+          - >-
+            openldap_acl_lines[0] is match('olcAccess: \{0\}to attrs=userPassword by self write by group/groupOfUniqueNames/uniqueMember=')
+          - >-
+            openldap_acl_lines[1] is match('olcAccess: \{1\}to \* by group/')
+        fail_msg: "{{ openldap_acl_lines }}"
+      vars:
+        # slapcat folds lines longer than 76 characters.
+        openldap_acl_lines: >-
+          {{ (openldap_config.stdout | regex_replace('\n ', '')).splitlines() | select('match', 'olcAccess:') | list }}

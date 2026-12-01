@@ -1,3 +1,4 @@
 ---
 ansible_action: converge
 enable_repositories_docker_ce: false
+docker_ce_key_fingerprint: 060A61C51B558A7F742B77AAC52FEB6B621E9F35

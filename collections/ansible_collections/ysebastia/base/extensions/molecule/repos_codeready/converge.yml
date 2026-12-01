@@ -5,3 +5,5 @@
     - name: "Include codeready"
       ansible.builtin.include_role:
         name: "ysebastia.base.repos_codeready"
+      vars:
+        enable_repositories_codeready: true

@@ -1,1 +1,5 @@
 ---
+provisioner:
+  name: ansible
+  playbooks:
+    prepare: prepare.yml

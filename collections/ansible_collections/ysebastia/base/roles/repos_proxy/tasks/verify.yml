@@ -1,0 +1,28 @@
+---
+- name: Check the package manager proxy
+  when: repository_https_proxy is defined
+  vars:
+    repos_proxy_file: "{{ '/etc/apt/apt.conf' if ansible_facts.os_family == 'Debian' else '/etc/dnf/dnf.conf' }}"
+    repos_proxy_line: >-
+      {{ ('Acquire::http::Proxy "' ~ repository_https_proxy ~ '";') if ansible_facts.os_family == 'Debian'
+         else ('proxy=' ~ repository_https_proxy) }}
+    repos_proxy_prefix: "{{ 'Acquire::http::Proxy' if ansible_facts.os_family == 'Debian' else 'proxy=' }}"
+  block:
+    - name: Stat the package manager configuration
+      ansible.builtin.stat:
+        path: "{{ repos_proxy_file }}"
+      register: repos_proxy_stat
+
+    - name: Read the package manager configuration
+      ansible.builtin.slurp:
+        src: "{{ repos_proxy_file }}"
+      register: repos_proxy_conf
+      when: repos_proxy_stat.stat.exists
+
+    - name: Check the proxy line
+      vars:
+        repos_proxy_lines: "{{ (repos_proxy_conf.content | b64decode).splitlines() if repos_proxy_stat.stat.exists else [] }}"
+      ansible.builtin.assert:
+        that:
+          - (repos_proxy_line in repos_proxy_lines) if repository_https_proxy | length > 0
+            else (repos_proxy_lines | select('match', repos_proxy_prefix) | list | length == 0)

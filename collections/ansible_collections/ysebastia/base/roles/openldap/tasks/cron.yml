@@ -17,5 +17,6 @@
   become: true
   ansible.builtin.cron:
     name: OpenLDAP backup
-    job: bash /usr/local/sbin/dump_openldap | mail -s "OpenLDAP backup for $(hostname)" root
+    # No output when the dump succeeds: cron mails root only on errors.
+    job: bash /usr/local/sbin/dump_openldap
     special_time: daily

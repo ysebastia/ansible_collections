@@ -1,0 +1,17 @@
+---
+- name: Check smartd.conf on Red Hat
+  when: ansible_facts.os_family == "RedHat"
+  block:
+    - name: Read smartd.conf
+      become: true
+      ansible.builtin.slurp:
+        src: /etc/smartmontools/smartd.conf
+      register: smartmontools_verify_conf
+
+    - name: Check self-test schedule and mail recipient
+      vars:
+        smartmontools_verify_content: "{{ smartmontools_verify_conf.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - ('-s ' ~ smartmontools_schedule) in smartmontools_verify_content
+          - ('-m ' ~ smartmontools_mailto) in smartmontools_verify_content

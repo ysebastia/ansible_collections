@@ -31,17 +31,6 @@
         owner: molecule-user
         mode: "0600"
         force: false
-    # Extensions are downloaded from the marketplace: none in the test.
     - name: "Include vscode"
       ansible.builtin.include_role:
         name: "ysebastia.base.vscode"
-      vars:
-        enable_base_vscode: true
-        vscode_extensions: []
-        vscode_users:
-          - name: molecule-user
-            launchers:
-              - id: sandbox-remote
-                name: Sandbox (remote)
-                host: sandbox
-                workspace: /home/molecule-agent/sandbox.code-workspace

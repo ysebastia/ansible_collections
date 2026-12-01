@@ -1,1 +1,13 @@
 ---
+- name: Remove Hashicorp repository
+  become: true
+  ansible.builtin.yum_repository:
+    name: hashicorp
+    file: hashicorp
+    state: absent
+- name: Remove Hashicorp signing keys
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ item }}"
+    state: absent
+  loop: "{{ hashicorp_key_fingerprints }}"

@@ -1,0 +1,14 @@
+---
+- name: Read mdadm.conf
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ '/etc/mdadm/mdadm.conf' if ansible_facts.os_family == 'Debian' else '/etc/mdadm.conf' }}"
+  register: mdadm_verify_conf
+
+- name: Check MAILADDR and absence of devices=
+  vars:
+    mdadm_verify_content: "{{ mdadm_verify_conf.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - ('MAILADDR ' ~ mdadm_mailaddr) in mdadm_verify_content
+      - "'devices=' not in mdadm_verify_content"

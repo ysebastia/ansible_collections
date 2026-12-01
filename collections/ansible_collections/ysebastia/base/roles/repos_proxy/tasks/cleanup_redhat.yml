@@ -1,1 +1,7 @@
 ---
+- name: Remove PROXY from DNF
+  become: true
+  ansible.builtin.lineinfile:
+    state: absent
+    path: /etc/dnf/dnf.conf
+    regexp: ^proxy=

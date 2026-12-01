@@ -1,1 +1,23 @@
 ---
+- name: Container mode
+  ansible.builtin.include_tasks: container.yml
+  when:
+    - ansible_facts.distribution == 'RedHat'
+- name: Disable CODEREADY repository
+  become: true
+  community.general.rhsm_repository:
+    name:
+      - "{{ codeready_repository }}"
+    state: disabled
+  when:
+    - ansible_facts.distribution == 'RedHat'
+    - not codeready_entitlement_secrets.stat.exists
+- name: Disable CODEREADY repository in container mode
+  become: true
+  community.general.dnf_config_manager:
+    name:
+      - "{{ codeready_repository }}"
+    state: disabled
+  when:
+    - ansible_facts.distribution == 'RedHat'
+    - codeready_entitlement_secrets.stat.exists

@@ -50,6 +50,19 @@
   notify:
     - Restart dovecot
 
+- name: Global Sieve script if dovecot_global_sieve is defined
+  become: true
+  ansible.builtin.copy:
+    content: "{{ dovecot_global_sieve }}"
+    dest: "{{ dovecot_virtual_mailbox_base }}/globalsieverc"
+    owner: "{{ dovecot_virtual_uid }}"
+    group: "{{ dovecot_virtual_gid }}"
+    mode: "0644"
+    validate: sievec -c /etc/dovecot/dovecot.conf -d %s -
+  when: dovecot_global_sieve | length > 0
+  notify:
+    - Compile global sieve
+
 - name: Configure RSYSLOG if enable_service_dovecot_syslog id defined
   become: true
   ansible.builtin.template:

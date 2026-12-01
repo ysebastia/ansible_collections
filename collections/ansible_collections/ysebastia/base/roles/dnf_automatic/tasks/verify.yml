@@ -1,0 +1,25 @@
+---
+- name: Read automatic.conf
+  ansible.builtin.slurp:
+    src: /etc/dnf/automatic.conf
+  register: dnf_automatic_verify_conf
+
+- name: Read dnf-automatic.timer status
+  become: true
+  ansible.builtin.systemd_service:
+    name: dnf-automatic.timer
+  register: dnf_automatic_verify_timer
+
+- name: Check configuration and timer
+  vars:
+    dnf_automatic_verify_content: "{{ dnf_automatic_verify_conf.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - dnf_automatic_verify_content is regex('(?m)^upgrade_type = ' ~ dnf_automatic_upgrade_type ~ '$')
+      - dnf_automatic_verify_content is regex('(?m)^download_updates = ' ~ ('yes' if dnf_automatic_download_updates | bool else 'no') ~ '$')
+      - dnf_automatic_verify_content is regex('(?m)^apply_updates = ' ~ ('yes' if dnf_automatic_apply_updates | bool else 'no') ~ '$')
+      - dnf_automatic_verify_content is regex('(?m)^reboot = ' ~ dnf_automatic_reboot ~ '$')
+      - dnf_automatic_verify_content is regex('(?m)^emit_via = ' ~ dnf_automatic_emit_via ~ '$')
+      - dnf_automatic_verify_content is regex('(?m)^email_to = ' ~ dnf_automatic_email_to ~ '$')
+      - dnf_automatic_verify_content | regex_findall('(?m)^upgrade_type') | length == 1
+      - dnf_automatic_verify_timer.status.UnitFileState == 'enabled'

@@ -1,0 +1,6 @@
+---
+# Split tuned_custom_profiles on state (default: present).
+tuned_custom_profiles_present: >-
+  {{ tuned_custom_profiles | rejectattr('state', 'defined') | list
+     + tuned_custom_profiles | selectattr('state', 'defined') | rejectattr('state', 'eq', 'absent') | list }}
+tuned_custom_profiles_absent: "{{ tuned_custom_profiles | selectattr('state', 'defined') | selectattr('state', 'eq', 'absent') | list }}"

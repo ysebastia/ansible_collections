@@ -6,44 +6,32 @@
   ansible.builtin.include_tasks: config_ldap.yml
   when: enable_service_apache_ldap | bool
 
+# config.pl is Perl: the last assignment wins. One managed block at the end of
+# the file overrides the package defaults and any edit made with the web
+# editor (which writes multi-line values that lineinfile cannot replace).
 - name: Configure BACKUPPC service
   become: true
-  ansible.builtin.lineinfile:
+  ansible.builtin.blockinfile:
     path: /etc/backuppc/config.pl
-    regex: "{{ item.regex }}"
-    line: "{{ item.value }}"
-    state: present
-  with_items:
-    - regex: ^$Conf{ServerHost}
-      value: $Conf{ServerHost} = '{{ backuppc_serverhost_fqdn }}';
-    - regex: ^$Conf{FullKeepCnt}
-      value: $Conf{FullKeepCnt} = 8;
-    - regex: ^$Conf{IncrKeepCnt}
-      value: $Conf{IncrKeepCnt} = 48;
-    - regex: ^$Conf{EMailFromUserName}
-      value: $Conf{EMailFromUserName} = '{{ backuppc_mailadmin }}';
-    - regex: ^$Conf{EMailAdminUserName}
-      value: $Conf{EMailAdminUserName} = '{{ backuppc_mailadmin }}';
-    - regex: ^$Conf{EMailUserDestDomain}
-      value: $Conf{EMailUserDestDomain} = '@{{ backuppc_domain_name }}';
-    - regex: ^$Conf{CgiAdminUserGroup}
-      value: $Conf{CgiAdminUserGroup} = 'admin';
-    - regex: ^$Conf{CgiAdminUsers}
-      value: $Conf{CgiAdminUsers} = '{{ backuppc_admins }}';
-    - regex: ^$Conf{CgiURL}
-      value: $Conf{CgiURL} = '{{ backuppc_url }}';
-    - regex: ^$Conf{Language}
-      value: $Conf{Language} = 'fr';
-    - regex: ^$Conf{PingPath};
-      value: $Conf{PingPath} = '/bin/ping';
-    - regex: ^$Conf{SendmailPath};
-      value: $Conf{SendmailPath} = '/sbin/sendmail';
-    - regex: ^$Conf{MaxBackups};
-      value: $Conf{MaxBackups} = 1;
-    - regex: ^$Conf{MaxUserBackups};
-      value: $Conf{MaxUserBackups} = 1;
-    - regex: ^$Conf{XferMethod};
-      value: $Conf{XferMethod} = 'rsync';
+    marker: "# {mark} ANSIBLE MANAGED BLOCK ysebastia.base.backuppc_server"
+    insertafter: EOF
+    block: |
+      $Conf{ServerHost} = '{{ backuppc_serverhost_fqdn }}';
+      $Conf{FullKeepCnt} = 8;
+      $Conf{IncrKeepCnt} = 48;
+      $Conf{EMailFromUserName} = '{{ backuppc_mailadmin }}';
+      $Conf{EMailAdminUserName} = '{{ backuppc_mailadmin }}';
+      $Conf{EMailUserDestDomain} = '@{{ backuppc_domain_name }}';
+      $Conf{CgiAdminUserGroup} = 'admin';
+      $Conf{CgiAdminUsers} = '{{ backuppc_admins }}';
+      $Conf{CgiURL} = '{{ backuppc_url }}';
+      $Conf{Language} = 'fr';
+      $Conf{PingPath} = '/bin/ping';
+      $Conf{SendmailPath} = '/sbin/sendmail';
+      $Conf{MaxBackups} = 1;
+      $Conf{MaxUserBackups} = 1;
+      $Conf{XferMethod} = 'rsync';
+      $Conf{BackupZeroFilesIsFatal} = 0;
   notify:
     - Restart backuppc
 - name: Create .ssh directory
@@ -64,10 +52,23 @@
     mode: "0755"
   notify:
     - Restart backuppc
-- name: Remove of backup directory with backuppc_old_save list
+# backuppc_old_save: retired hosts, as a short name (docker) or a full path
+# (/var/lib/backuppc/pc/docker). Both the host line and its directory are
+# removed: a directory left without its line is reported as "bogus" by the
+# daily admin mail, a line left without its directory is backed up again.
+- name: Remove retired hosts from the hosts file (backuppc_old_save)
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/backuppc/hosts
+    regexp: ^{{ item | basename }}\s
+    state: absent
+  with_items: "{{ backuppc_old_save }}"
+  notify:
+    - Restart backuppc
+- name: Remove backup directories of retired hosts (backuppc_old_save)
   become: true
   ansible.builtin.file:
-    path: "{{ backuppc_directory_backup }}/pc/{{ item }}"
+    path: "{{ backuppc_directory_backup }}/pc/{{ item | basename }}"
     state: absent
   with_items: "{{ backuppc_old_save }}"
   notify:
@@ -84,7 +85,7 @@
   become: true
   ansible.builtin.fetch:
     src: "{{ backuppc_directory_backup }}/.ssh/id_ecdsa.pub"
-    dest: "{{ inventory_dir }}/files/pubkeys/{{ inventory_hostname }}.id_ecdsa.pub"
+    dest: "{{ backuppc_pubkeys_directory }}/{{ inventory_hostname }}.id_ecdsa.pub"
     flat: true
 - name: Configure SSH client
   become: true
@@ -94,6 +95,19 @@
     owner: backuppc
     group: backuppc
     mode: "0644"
+# known_hosts must stay writable by backuppc: as root:root 0600, ssh can
+# neither check nor record client host keys (StrictHostKeyChecking no hides it).
+# Created first so that known_hosts below (atomic move) keeps this ownership.
+- name: Ensure known_hosts belongs to backuppc
+  become: true
+  ansible.builtin.file:
+    path: "{{ backuppc_directory_backup }}/.ssh/known_hosts"
+    state: touch
+    owner: backuppc
+    group: backuppc
+    mode: "0600"
+    access_time: preserve
+    modification_time: preserve
 - name: Remove old SSH keys with backuppc_ssh_key_to_revoke list
   become: true
   ansible.builtin.known_hosts:

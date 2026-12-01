@@ -1,0 +1,12 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify logwatch"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.logwatch"
+      vars:
+        ansible_action: verify
+        logwatch_frequency: weekly
+        logwatch_service_to_remove:
+          - zz-lm_sensors

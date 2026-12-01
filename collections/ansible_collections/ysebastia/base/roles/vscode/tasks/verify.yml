@@ -1,0 +1,43 @@
+---
+- name: Get user accounts
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Read settings
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ ansible_facts.getent_passwd[item.name][4] }}/.config/Code/User/settings.json"
+  loop: "{{ vscode_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: vscode_verify_settings
+
+# Managed keys are a subset of the file: merging them again changes nothing.
+- name: Check managed settings
+  vars:
+    vscode_verify_current: "{{ item.content | b64decode | from_json }}"
+  ansible.builtin.assert:
+    that:
+      - >-
+        vscode_verify_current | combine(vscode_settings,
+        {'remote.SSH.defaultExtensions': vscode_remote_extensions}) == vscode_verify_current
+  loop: "{{ vscode_verify_settings.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+
+- name: Read Remote SSH launchers
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ ansible_facts.getent_passwd[item.0.name][4] }}/.local/share/applications/{{ item.1.id }}.desktop"
+  loop: "{{ vscode_users | subelements('launchers', skip_missing=True) }}"
+  loop_control:
+    label: "{{ item.0.name }}: {{ item.1.id }}"
+  register: vscode_verify_launchers
+
+- name: Check launchers
+  ansible.builtin.assert:
+    that:
+      - ('Exec=code --remote ssh-remote+' ~ item.item.1.host ~ ' ' ~ item.item.1.workspace) in (item.content | b64decode)
+  loop: "{{ vscode_verify_launchers.results }}"
+  loop_control:
+    label: "{{ item.item.0.name }}: {{ item.item.1.id }}"

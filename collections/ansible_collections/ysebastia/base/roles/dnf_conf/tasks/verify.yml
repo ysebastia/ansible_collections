@@ -1,0 +1,51 @@
+---
+- name: Read dnf.conf
+  ansible.builtin.slurp:
+    src: /etc/dnf/dnf.conf
+  register: dnf_conf_verify_file
+
+- name: Check installonly_limit is set once, to dnf_conf_installonly_limit
+  vars:
+    dnf_conf_verify_content: "{{ dnf_conf_verify_file.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - dnf_conf_verify_content | regex_findall('(?m)^installonly_limit\\s*=') | length == 1
+      - dnf_conf_verify_content is regex('(?m)^installonly_limit=' ~ dnf_conf_installonly_limit ~ '$')
+
+- name: Stat the protected packages file
+  ansible.builtin.stat:
+    path: /etc/dnf/protected.d/ansible.conf
+  register: dnf_conf_verify_protected_file
+
+- name: Check the protected packages file exists only when needed
+  ansible.builtin.assert:
+    that:
+      - dnf_conf_verify_protected_file.stat.exists == (dnf_conf_protected_packages | length > 0)
+
+- name: Check dnf refuses to remove protected packages
+  when: dnf_conf_protected_packages | length > 0
+  block:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+
+    # --assumeno: dnf resolves the transaction and stops, nothing is removed.
+    - name: Try to remove each installed protected package
+      become: true
+      ansible.builtin.command:
+        argv: [dnf, remove, --assumeno, --cacheonly, "{{ item }}"]
+      environment:
+        LC_ALL: C
+      loop: "{{ dnf_conf_protected_packages | select('in', ansible_facts.packages) | list }}"
+      register: dnf_conf_verify_remove
+      changed_when: false
+      failed_when: false
+
+    - name: Check the removal was refused as protected
+      ansible.builtin.assert:
+        that:
+          - item.rc != 0
+          - (item.stdout ~ item.stderr) is search('protected')
+        fail_msg: "dnf did not refuse to remove {{ item.item }}: {{ item.stdout_lines[-3:] }} {{ item.stderr_lines[-3:] }}"
+      loop: "{{ dnf_conf_verify_remove.results }}"
+      loop_control:
+        label: "{{ item.item }}"

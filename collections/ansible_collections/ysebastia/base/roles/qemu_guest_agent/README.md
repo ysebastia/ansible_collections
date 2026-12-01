@@ -8,6 +8,7 @@ Configure Qemu guest agent
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [enable_base_qemu_guest_agent](#enable_base_qemu_guest_agent)
+  - [qemu_guest_agent_growpart](#qemu_guest_agent_growpart)
 - [Dependencies](#dependencies)
 - [License](#license)
 - [Author](#author)
@@ -34,6 +35,14 @@ ansible_action: converge
 
 ```YAML
 enable_base_qemu_guest_agent: false
+```
+
+### qemu_guest_agent_growpart
+
+#### Default value
+
+```YAML
+qemu_guest_agent_growpart: true
 ```
 
 ## Dependencies

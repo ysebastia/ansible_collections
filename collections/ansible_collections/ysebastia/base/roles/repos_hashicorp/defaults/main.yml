@@ -1,3 +1,7 @@
 ---
 ansible_action: converge
 enable_repositories_hashicorp: false
+# Signing keys removed by the cleanup: the current key (2026-09) and the previous one.
+hashicorp_key_fingerprints:
+  - D55C0D1AC78A8D8126CB631CFC9CA96ACA026560
+  - 798AEC654E5C15428C8E42EEAA16FCBCA621E701

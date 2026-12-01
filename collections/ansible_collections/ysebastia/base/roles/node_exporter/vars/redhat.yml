@@ -1,2 +1,4 @@
 ---
 node_exporter_service: node_exporter
+node_exporter_user: prometheus
+node_exporter_environment_file: /etc/default/prometheus-node-exporter

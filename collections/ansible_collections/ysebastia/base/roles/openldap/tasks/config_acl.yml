@@ -1,0 +1,13 @@
+---
+# The whole olcAccess list is replaced: rules missing from openldap_acl are
+# removed from the database.
+- name: Create ACL configuration
+  become: true
+  ansible.builtin.template:
+    src: acl.ldif.j2
+    dest: /root/acl.ldif
+    mode: "0600"
+    owner: root
+    group: root
+  notify:
+    - Apply ACL

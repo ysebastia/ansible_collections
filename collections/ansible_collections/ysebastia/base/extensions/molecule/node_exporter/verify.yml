@@ -1,0 +1,9 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify node_exporter"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.node_exporter"
+      vars:
+        ansible_action: verify

@@ -1,0 +1,18 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../../../../../../../.config/molecule/prepare.yml
+
+# Pool disk kept from a previous instance: pc/ belongs to a uid/gid that the
+# package would not pick, so the role has to recreate the account with them.
+- name: Pool of a previous instance
+  hosts: all
+  tasks:
+    - name: Create a pool owned by the previous backuppc account
+      become: true
+      ansible.builtin.file:
+        path: /var/lib/backuppc/pc
+        state: directory
+        owner: "850"
+        group: "850"
+        mode: "0755"
+      when: ansible_facts.os_family == "Debian"

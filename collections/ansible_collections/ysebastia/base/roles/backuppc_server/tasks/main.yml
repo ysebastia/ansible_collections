@@ -2,7 +2,7 @@
 - name: Configure BACKUPPC if enable_backuppc_server is defined
   when:
     - enable_backuppc_server | bool
-    - ansible_action in ['converge', 'cleanup']
+    - ansible_action in ['converge', 'cleanup', 'verify']
   block:
     - name: Facts
       ansible.builtin.include_tasks: "facts.yml"

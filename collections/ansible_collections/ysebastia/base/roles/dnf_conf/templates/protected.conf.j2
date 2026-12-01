@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for package in dnf_conf_protected_packages %}
+{{ package }}
+{% endfor %}

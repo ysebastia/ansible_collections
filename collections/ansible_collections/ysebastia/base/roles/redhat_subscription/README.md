@@ -8,6 +8,7 @@ Configure Red Hat Subscription
 - [Default Variables](#default-variables)
   - [enable_repositories_redhat_subscription](#enable_repositories_redhat_subscription)
   - [redhat_force_register](#redhat_force_register)
+  - [redhat_insights_disable_unregistered](#redhat_insights_disable_unregistered)
   - [redhat_pass](#redhat_pass)
   - [redhat_user](#redhat_user)
 - [Dependencies](#dependencies)
@@ -36,6 +37,14 @@ enable_repositories_redhat_subscription: false
 
 ```YAML
 redhat_force_register: false
+```
+
+### redhat_insights_disable_unregistered
+
+#### Default value
+
+```YAML
+redhat_insights_disable_unregistered: true
 ```
 
 ### redhat_pass

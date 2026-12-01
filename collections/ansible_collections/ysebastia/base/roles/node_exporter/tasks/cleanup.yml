@@ -1,1 +1,33 @@
 ---
+# Undo HTTPS, basic auth and source filtering; the package stays installed.
+- name: Check whether node_exporter is installed
+  ansible.builtin.stat:
+    path: "{{ node_exporter_environment_file }}"
+  register: node_exporter_cleanup_environment
+
+- name: Remove the web config flag
+  become: true
+  ansible.builtin.replace:
+    path: "{{ node_exporter_environment_file }}"
+    regexp: ' ?--web\.config\.file=\S+?(?=["'' ]|$)'
+    replace: ""
+  notify: Restart node_exporter
+  when: node_exporter_cleanup_environment.stat.exists
+
+- name: Remove the node_exporter configuration directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ node_exporter_config_dir }}"
+    state: absent
+  notify: Restart node_exporter
+  when: node_exporter_cleanup_environment.stat.exists
+
+- name: Remove the source rules of node_exporter_allowed_sources
+  become: true
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ item }}" port port="9100" protocol="tcp" accept'
+    permanent: true
+    immediate: true
+    state: disabled
+  loop: "{{ node_exporter_allowed_sources }}"
+  when: enable_base_firewalld | default(false) | bool

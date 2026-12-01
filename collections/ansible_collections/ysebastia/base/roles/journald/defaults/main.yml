@@ -1,0 +1,8 @@
+---
+ansible_action: converge
+enable_base_journald: false
+# persistent: journal kept across reboots in /var/log/journal (RHEL default is
+# "auto" without the directory, i.e. volatile, lost at each reboot).
+journald_storage: persistent
+# Disk space the persistent journal may use.
+journald_system_max_use: 500M

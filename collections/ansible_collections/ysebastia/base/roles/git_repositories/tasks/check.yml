@@ -20,6 +20,8 @@
     label: "{{ item.dest }}"
   register: git_repositories_state
   changed_when: false
+  # Read-only: must also run in --check, or the guard below always passes.
+  check_mode: false
 
 - name: Fail on work that a reinstallation would lose
   ansible.builtin.assert:

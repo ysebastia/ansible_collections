@@ -1,0 +1,66 @@
+---
+# Packages first: their kernel-install hook would add crashkernel= back.
+- name: Ensure kdump packages are removed
+  become: true
+  ansible.builtin.dnf:
+    name: "{{ kdump_packages }}"
+    state: absent
+
+- name: Check whether grubby is available
+  ansible.builtin.stat:
+    path: /usr/sbin/grubby
+  register: kdump_grubby
+
+# grubby has no Ansible module; read the boot entries to stay idempotent.
+- name: Read kernel arguments of the boot entries
+  become: true
+  ansible.builtin.command:
+    argv: [grubby, --info=ALL]
+  register: kdump_grubby_info
+  changed_when: false
+  check_mode: false
+  when: kdump_grubby.stat.exists
+
+- name: Remove crashkernel from the boot entries
+  become: true
+  ansible.builtin.command:
+    argv: [grubby, --update-kernel=ALL, --remove-args=crashkernel]
+  changed_when: true
+  when:
+    - kdump_grubby.stat.exists
+    - "'crashkernel=' in kdump_grubby_info.stdout"
+
+# Defaults for kernels installed later (grub2-mkconfig, kernel-install).
+# /etc/kernel/cmdline does not always exist: only existing files are edited.
+- name: Check the default kernel command lines
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/default/grub
+    - /etc/kernel/cmdline
+  register: kdump_cmdline_files
+
+- name: Remove crashkernel from the default kernel command lines
+  become: true
+  ansible.builtin.replace:
+    path: "{{ item.stat.path }}"
+    regexp: '\s*crashkernel=\S+'
+    replace: ""
+  loop: "{{ kdump_cmdline_files.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.stat.path }}"
+
+- name: Find kdump initramfs in /boot
+  ansible.builtin.find:
+    paths: /boot
+    patterns: "initramfs-*kdump.img"
+  register: kdump_initramfs
+
+- name: Remove kdump initramfs from /boot
+  become: true
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ kdump_initramfs.files }}"
+  loop_control:
+    label: "{{ item.path }}"

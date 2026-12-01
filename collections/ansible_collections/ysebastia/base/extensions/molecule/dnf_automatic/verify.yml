@@ -1,0 +1,11 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify dnf_automatic"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.dnf_automatic"
+      vars:
+        ansible_action: verify
+        enable_base_dnf_automatic: true
+        dnf_automatic_upgrade_type: default

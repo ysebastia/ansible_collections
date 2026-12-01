@@ -1,0 +1,13 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: Install fwupd
+      become: true
+      ansible.builtin.package:
+        name: fwupd
+    - name: "Include fwupd"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.fwupd"
+      vars:
+        enable_base_fwupd: true

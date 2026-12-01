@@ -8,6 +8,11 @@ Configure Node Exporter
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [enable_base_node_exporter](#enable_base_node_exporter)
+  - [node_exporter_allowed_sources](#node_exporter_allowed_sources)
+  - [node_exporter_basic_auth_users](#node_exporter_basic_auth_users)
+  - [node_exporter_config_dir](#node_exporter_config_dir)
+  - [node_exporter_tls](#node_exporter_tls)
+  - [node_exporter_tls_san](#node_exporter_tls_san)
 - [Dependencies](#dependencies)
 - [License](#license)
 - [Author](#author)
@@ -34,6 +39,47 @@ ansible_action: converge
 
 ```YAML
 enable_base_node_exporter: true
+```
+
+### node_exporter_allowed_sources
+
+#### Default value
+
+```YAML
+node_exporter_allowed_sources: []
+```
+
+### node_exporter_basic_auth_users
+
+#### Default value
+
+```YAML
+node_exporter_basic_auth_users: {}
+```
+
+### node_exporter_config_dir
+
+#### Default value
+
+```YAML
+node_exporter_config_dir: /etc/node_exporter
+```
+
+### node_exporter_tls
+
+#### Default value
+
+```YAML
+node_exporter_tls: false
+```
+
+### node_exporter_tls_san
+
+#### Default value
+
+```YAML
+node_exporter_tls_san:
+  - DNS:{{ inventory_hostname }}
 ```
 
 ## Dependencies

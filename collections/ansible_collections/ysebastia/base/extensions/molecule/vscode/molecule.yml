@@ -1,1 +1,17 @@
 ---
+# Test data shared by converge.yml and verify.yml (merged with
+# .config/molecule/config.yml).
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        enable_base_vscode: true
+        # Extensions are downloaded from the marketplace: none in the test.
+        vscode_extensions: []
+        vscode_users:
+          - name: molecule-user
+            launchers:
+              - id: sandbox-remote
+                name: Sandbox (remote)
+                host: sandbox
+                workspace: /home/molecule-agent/sandbox.code-workspace

@@ -1,1 +1,10 @@
 ---
+# Test data shared by converge.yml and verify.yml (merged with
+# .config/molecule/config.yml). Empty proxy = host that is itself the proxy
+# (squid): converge first writes a proxy, then must remove it.
+provisioner:
+  inventory:
+    group_vars:
+      all:
+        enable_repositories_proxy: true
+        repository_https_proxy: ""

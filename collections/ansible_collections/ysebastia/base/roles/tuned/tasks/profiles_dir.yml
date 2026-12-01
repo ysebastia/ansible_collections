@@ -1,0 +1,11 @@
+---
+# tuned >= 2.24 keeps profiles in a profiles/ subdirectory (EL10, Debian 13);
+# EL9 builds still use /usr/lib/tuned and /etc/tuned.
+- name: Check the system profiles layout
+  ansible.builtin.stat:
+    path: /usr/lib/tuned/profiles
+  register: tuned_system_profiles
+
+- name: Set the custom profiles directory
+  ansible.builtin.set_fact:
+    tuned_profiles_dir: "{{ '/etc/tuned/profiles' if tuned_system_profiles.stat.isdir | default(false) else '/etc/tuned' }}"

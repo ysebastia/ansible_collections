@@ -1,5 +1,7 @@
 Title = "Connections (secure-log)"
 LogFile = secure
 $secure_ip_lookup = No
-$ignore_services = sshd Pluto stunnel proftpd saslauthd imapd postfix/smtpd polkitd
+# sshd-session: process name of SSH sessions since OpenSSH 9.8 (RHEL 10,
+# Debian 13); without it every LAN disconnection is listed here.
+$ignore_services = sshd sshd-session Pluto stunnel proftpd saslauthd imapd postfix/smtpd polkitd
 *Remove = sudo

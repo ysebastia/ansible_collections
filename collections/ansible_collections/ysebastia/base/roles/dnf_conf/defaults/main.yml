@@ -5,3 +5,11 @@ enable_base_dnf_conf: false
 # 2 = the running kernel plus one fallback; dnf removes older ones on each
 # kernel update, so /boot never needs a manual `dnf remove --oldinstallonly`.
 dnf_conf_installonly_limit: 2
+# Packages dnf must never remove (/etc/dnf/protected.d/ansible.conf).
+# A transaction that would remove one fails instead (dnf-automatic mails the
+# error). Example: an out-of-tree DKMS driver, whose chain
+# kmod-* -> dkms -> kernel-devel-matched is otherwise removed silently when
+# an old kernel-devel is purged:
+#   dnf_conf_protected_packages: [kmod-nvidia-latest-dkms, nvidia-driver, dkms]
+# Empty list = the file is removed.
+dnf_conf_protected_packages: []

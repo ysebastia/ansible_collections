@@ -18,6 +18,8 @@ kvm_libvirt_modular_sockets:
 # Start virtqemud, which autostarts the guests, after network-online.target,
 # so guests attached to NetworkManager bridges do not fail to start at boot.
 kvm_libvirt_wait_network_online: true
+# Group allowed to manage libvirt remotely (polkit, virt-manager over SSH).
+kvm_libvirt_remote_access_group: wheel
 # Packages removed on EL (bridge-utils: brctl is unused, NetworkManager manages the bridges).
 kvm_libvirt_packages_absent:
   - bridge-utils

@@ -1,8 +1,22 @@
 ---
+- name: Container mode
+  ansible.builtin.include_tasks: container.yml
+  when:
+    - ansible_facts.distribution == 'RedHat'
 - name: Configure CODEREADY repository
   become: true
   community.general.rhsm_repository:
     name:
-      - "codeready-builder-for-rhel-{{ ansible_facts.distribution_major_version }}-x86_64-rpms"
+      - "{{ codeready_repository }}"
   when:
     - ansible_facts.distribution == 'RedHat'
+    - not codeready_entitlement_secrets.stat.exists
+- name: Configure CODEREADY repository in container mode
+  become: true
+  community.general.dnf_config_manager:
+    name:
+      - "{{ codeready_repository }}"
+    state: enabled
+  when:
+    - ansible_facts.distribution == 'RedHat'
+    - codeready_entitlement_secrets.stat.exists

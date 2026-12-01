@@ -12,5 +12,9 @@
       ansible.builtin.include_role:
         name: "ysebastia.base.repos"
       vars:
+        enable_repositories_epel: true
+        enable_repositories_hashicorp: true
+        enable_repositories_proxy: true
+        enable_repositories_rpmfusion: true
         ansible_action: cleanup
       when: wait_for_instances.elapsed < 10
