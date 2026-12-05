@@ -45,3 +45,15 @@
     state: mounted
     opts: "{{ item.opts | default(omit) }}"
   loop: "{{ filesystem }}"
+# A freshly formatted filesystem has an unlabeled root (unlabeled_t): confined
+# services cannot traverse it (sshd could not read /home/jenkins/.ssh/authorized_keys).
+# Not recursive: files created afterwards inherit their context from policy.
+- name: Restore the SELinux context of mount points
+  become: true
+  ansible.builtin.command:
+    argv: [restorecon, -v, "{{ item.path }}"]
+  register: parted_restorecon
+  changed_when: parted_restorecon.stdout | length > 0
+  loop: "{{ filesystem }}"
+  when:
+    - ansible_facts.selinux.status | default('disabled') == 'enabled'
