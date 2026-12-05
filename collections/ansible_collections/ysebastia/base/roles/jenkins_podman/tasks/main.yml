@@ -10,3 +10,25 @@
       become: true
       ansible.builtin.package:
         name: "{{ jenkins_podman_packages }}"
+
+    - name: Ensure containers.conf.d exists
+      become: true
+      ansible.builtin.file:
+        path: /etc/containers/containers.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Proxy for podman pulls (jenkins_podman_proxy)
+      become: true
+      ansible.builtin.template:
+        src: 50-jenkins-proxy.conf.j2
+        dest: /etc/containers/containers.conf.d/50-jenkins-proxy.conf
+        mode: "0644"
+      when: jenkins_podman_proxy | length > 0
+
+    - name: Remove the podman proxy when jenkins_podman_proxy is empty
+      become: true
+      ansible.builtin.file:
+        path: /etc/containers/containers.conf.d/50-jenkins-proxy.conf
+        state: absent
+      when: jenkins_podman_proxy | length == 0

@@ -8,6 +8,8 @@ Configure podman agent
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [enable_jenkins_podman](#enable_jenkins_podman)
+  - [jenkins_podman_no_proxy](#jenkins_podman_no_proxy)
+  - [jenkins_podman_proxy](#jenkins_podman_proxy)
 - [Dependencies](#dependencies)
 - [License](#license)
 - [Author](#author)
@@ -34,6 +36,22 @@ ansible_action: converge
 
 ```YAML
 enable_jenkins_podman: false
+```
+
+### jenkins_podman_no_proxy
+
+#### Default value
+
+```YAML
+jenkins_podman_no_proxy: localhost,127.0.0.1
+```
+
+### jenkins_podman_proxy
+
+#### Default value
+
+```YAML
+jenkins_podman_proxy: ''
 ```
 
 ## Dependencies

@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+# Proxy used by podman itself (image pulls) on the Jenkins agent; containers
+# also receive these variables (http_proxy = true by default).
+[engine]
+env = [
+  "HTTP_PROXY={{ jenkins_podman_proxy }}",
+  "HTTPS_PROXY={{ jenkins_podman_proxy }}",
+  "NO_PROXY={{ jenkins_podman_no_proxy }}",
+]

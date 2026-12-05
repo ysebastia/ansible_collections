@@ -1,3 +1,7 @@
 ---
 enable_jenkins_podman: false
 ansible_action: converge
+# Proxy HTTP(S) for podman pulls on the agent ("" = none, file removed):
+# [engine] env in /etc/containers/containers.conf.d/50-jenkins-proxy.conf.
+jenkins_podman_proxy: ""
+jenkins_podman_no_proxy: "localhost,127.0.0.1"
