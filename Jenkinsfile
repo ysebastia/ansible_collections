@@ -1,3 +1,13 @@
+// Commande dans un conteneur podman rootless sur l'agent (label 'podman') :
+// --user 0:0 = utilisateur jenkins de l'hote (pas de keep-id), espace de travail
+// sur /work (:Z), variables ANSIBLE_* transmises, proxy fourni par containers.conf.
+// La commande passe par une variable : pas de souci de quotes.
+def podman(String image, String cmd) {
+  withEnv(["PODMAN_IMAGE=${image}", "PODMAN_CMD=${cmd}"]) {
+    sh '''podman run --rm --user 0:0 -v "$WORKSPACE:/work:Z" -w /work -e HOME=/work \\
+      --env 'ANSIBLE_*' --entrypoint /bin/sh "$PODMAN_IMAGE" -c "$PODMAN_CMD"'''
+  }
+}
 def ansiblelint(quality) {
   sh 'mkdir -p "~/.ansible/collections"'
   cache(caches: [
@@ -7,50 +17,51 @@ def ansiblelint(quality) {
         cacheValidityDecidingFile: "requirements.yml"
     )
   ]) {
-    sh 'find . -name requirements.yml -exec ansible-galaxy collection install --force -r {} --ignore-certs --collections-path "~/.ansible/collections" \\;'
+    podman('docker.io/ysebastia/ansible-lint:26.6.0', 'find . -name requirements.yml -exec ansible-galaxy collection install --force -r {} --ignore-certs --collections-path "~/.ansible/collections" \\;')
   }
-  sh 'ansible-galaxy collection list'
+  podman('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-galaxy collection list')
   sh 'touch ansible-lint.txt'
-  sh 'ansible-lint -p | tee -a ansible-lint.txt'
+  podman('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-lint -p | tee -a ansible-lint.txt')
   recordIssues enabledForFailure: true, qualityGates: [[threshold: quality, type: 'TOTAL', unstable: false]],  tools: [ansibleLint(id: 'ansibleLint', name: 'Ansible Lint', pattern: 'ansible-lint.txt')]
   archiveArtifacts artifacts: 'ansible-lint.txt', followSymlinks: false
   sh 'rm ansible-lint.txt'
 }
 def checkov() {
-  sh 'checkov --soft-fail --directory . -o junitxml --output-file-path build/checkov --skip-download'
+  podman('docker.io/ysebastia/checkov:3.2.495', 'checkov --soft-fail --directory . -o junitxml --output-file-path build/checkov --skip-download')
   recordIssues enabledForFailure: true, tools: [junitParser(id: 'checkov', name: 'Checkov', pattern: 'build/checkov/results_junitxml.xml')]
   archiveArtifacts artifacts: 'build/checkov/results_junitxml.xml', followSymlinks: false
   sh 'rm build/checkov/results_junitxml.xml'
 }
 def cloc() {
-  sh 'cloc --by-file --xml --fullpath --not-match-d="(build|vendor)" --out=cloc.xml ./'
+  podman('docker.io/ysebastia/cloc:2.06', 'cloc --by-file --xml --fullpath --not-match-d="(build|vendor)" --out=cloc.xml ./')
   sloccountPublish encoding: '', pattern: 'cloc.xml'
   archiveArtifacts artifacts: 'cloc.xml', followSymlinks: false
   sh 'rm cloc.xml'
 }
 def shellcheck(quality) {
   sh 'touch shellcheck.xml'
-  sh '/usr/local/bin/shellcheck.bash | tee -a shellcheck.xml'
+  podman('docker.io/ysebastia/shellcheck:0.11.0', '/usr/local/bin/shellcheck.bash | tee -a shellcheck.xml')
   recordIssues enabledForFailure: true, qualityGates: [[threshold: quality, type: 'TOTAL', unstable: false]], tools: [checkStyle(id: 'shellcheck', name: 'Shellcheck', pattern: 'shellcheck.xml')]
   archiveArtifacts artifacts: 'shellcheck.xml', followSymlinks: false
   sh 'rm shellcheck.xml'
 }
 def yamllint(quality) {
   sh 'touch yamllint.txt'
-  sh 'yamllint -f parsable . | tee -a yamllint.txt'
+  podman('docker.io/ysebastia/yamllint:1.38.0', 'yamllint -f parsable . | tee -a yamllint.txt')
   recordIssues enabledForFailure: true, qualityGates: [[threshold: quality, type: 'TOTAL', unstable: false]],  tools: [yamlLint(id: 'yamlLint', name: 'Yaml Lint', pattern: 'yamllint.txt')]
   archiveArtifacts artifacts: 'yamllint.txt', followSymlinks: false
   sh 'rm yamllint.txt'
 }
 
 pipeline {
-  agent {label 'docker'}
+  // Un agent par etape (agent unique a 2 executeurs : pas d'executeur garde
+  // par le pipeline pendant les etapes paralleles).
+  agent none
   options {
     ansiColor('xterm')
   }
   environment {
     ANSIBLE_COLLECTIONS_PATH = "~/.ansible/collections/:/usr/share/ansible/collections/:../../../../../../../collections/"
-    DOCKER_HOST = 'tcp://172.17.0.1:2375'
     QUALITY_ANSIBLE = "3"
     QUALITY_SHELL = "2"
     QUALITY_YAML = "1"
@@ -59,73 +70,49 @@ pipeline {
     stage('QA') {
       parallel {
         stage ('Cloc') {
-          agent {
-            docker {
-              label 'docker'
-              image 'ysebastia/cloc:2.06'
-            }
-          }
+          agent { label 'podman' }
           steps {
               mineRepository()
               cloc()
           }
+          post { always { cleanWs() } }
         }
         stage ('Ansible lint') {
-          agent {
-            docker {
-              label 'docker'
-              image 'ysebastia/ansible-lint:26.6.0'
-            }
-          }
+          agent { label 'podman' }
           steps {
             ansiblelint(QUALITY_ANSIBLE)
           }
+          post { always { cleanWs() } }
         }
         stage ('checkov') {
-          agent {
-            docker {
-              label 'docker'
-              image 'ysebastia/checkov:3.2.495'
-            }
-          }
+          agent { label 'podman' }
           steps {
             checkov()
           }
+          post { always { cleanWs() } }
         }
         stage ('shellcheck') {
-          agent {
-            docker {
-              label 'docker'
-              image 'ysebastia/shellcheck:0.11.0'
-            }
-          }
+          agent { label 'podman' }
           steps {
             shellcheck(QUALITY_SHELL)
           }
+          post { always { cleanWs() } }
         }
         stage ('yamllint') {
-          agent {
-            docker {
-              label 'docker'
-              image 'ysebastia/yamllint:1.38.0'
-            }
-          }
+          agent { label 'podman' }
           steps {
             yamllint(QUALITY_YAML)
           }
+          post { always { cleanWs() } }
         }
       }
     }
     stage('Molecule') {
-      agent {label 'rhel'}
+      agent { label 'rhel' }
       steps {
           sh 'bash ./molecule.bash'
       }
-    }
-  }
-  post {
-    always {
-      cleanWs()
+      post { always { cleanWs() } }
     }
   }
 }
