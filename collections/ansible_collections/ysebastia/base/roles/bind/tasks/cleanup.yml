@@ -1,1 +1,38 @@
 ---
+# Remove BIND: service stopped, package purged, configuration, rndc key and zones deleted.
+- name: Gather the package list
+  ansible.builtin.package_facts:
+
+- name: Stop and disable named
+  become: true
+  ansible.builtin.service:
+    name: named
+    state: stopped
+    enabled: false
+  when: bind_package in ansible_facts.packages
+
+- name: Purge the BIND package
+  become: true
+  ansible.builtin.apt:
+    name: "{{ bind_package }}"
+    state: absent
+    purge: true
+    autoremove: true
+
+- name: Remove the BIND configuration, rndc key and zone directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ bind_config_file | dirname }}"
+    - "{{ bind_directory }}"
+
+- name: Close the DNS service in firewalld
+  become: true
+  ansible.posix.firewalld:
+    service: dns
+    permanent: true
+    immediate: true
+    state: disabled
+  when: enable_base_firewalld | default(false) | bool
