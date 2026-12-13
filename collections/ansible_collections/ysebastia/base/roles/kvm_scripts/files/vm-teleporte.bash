@@ -1,4 +1,6 @@
 #!/bin/bash
+# Remote commands are built on purpose with local values (guest, LV, VG, sizes).
+# shellcheck disable=SC2029
 
 guest="${1}"
 DST="${2}"
@@ -19,8 +21,7 @@ if [[ ${?} -eq 1 ]]; then
         exit 1
 fi
 
-virsh list | grep " ${guest}" &> /dev/null
-if [[ ${?} -eq 0 ]]; then
+if virsh list | grep -q " ${guest}"; then
         echo "${guest} must be stopped first"
         exit 1
 fi
@@ -35,7 +36,8 @@ VGD=$(/usr/bin/ssh "${DST}" "vgs --noheading -o vg_name | grep -v _r0 | sed 's/ 
 
 echo "$(date) : ${guest} - START"
 virsh dumpxml "${guest}" > "/tmp/${guest}.xml"
-for l in $(grep "source dev" "/tmp/${guest}.xml" | awk '{print $2}')
+# Read on fd 3: ssh in the loop would otherwise consume the list on stdin.
+while read -r l <&3
 do
         if [ "$(echo "${l}" | grep -c mapper)" -eq 0 ]; then
             vg=$(echo "${l}" | awk -F '/' '{print $3}')
@@ -78,7 +80,7 @@ do
 
         echo ""
         sed -i "s,${dev},${ded},g" "/tmp/${guest}.xml"
-done
+done 3< <(grep "source dev" "/tmp/${guest}.xml" | awk '{print $2}')
 
 #cat "/tmp/${guest}.xml"
 scp -q "/tmp/${guest}.xml" "${DST}:/etc/libvirt/qemu/${guest}.xml"

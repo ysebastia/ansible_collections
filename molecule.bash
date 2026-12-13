@@ -9,16 +9,18 @@ export PATH=$HOME/.local/bin:$PATH
 # Collections installed for this run only: a dedicated temporary directory,
 # removed on exit, so running the script on a workstation never touches
 # ~/.ansible/collections (and its symlinks to local collections).
-ANSIBLE_COLLECTIONS_PATH=$(mktemp -d "${TMPDIR:-/tmp}/molecule-collections.XXXXXX")
-export ANSIBLE_COLLECTIONS_PATH
-trap 'rm -rf "${ANSIBLE_COLLECTIONS_PATH}"' EXIT
+# The collections under test (collections/ of this repository) come after it.
+MOLECULE_COLLECTIONS=$(mktemp -d "${TMPDIR:-/tmp}/molecule-collections.XXXXXX")
+trap 'rm -rf "${MOLECULE_COLLECTIONS}"' EXIT
+REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+export ANSIBLE_COLLECTIONS_PATH="${MOLECULE_COLLECTIONS}:${REPO_ROOT}/collections"
 
 env
 pipx install ansible-core==2.21.6
 pipx install ansible-lint==26.6.0
 pipx install molecule==26.11.0
 pipx inject molecule molecule-plugins[podman]==26.11.0
-find . -name requirements.yml -exec ansible-galaxy collection install --force -r {} --ignore-certs --collections-path "${ANSIBLE_COLLECTIONS_PATH}" \;
+find . -name requirements.yml -exec ansible-galaxy collection install --force -r {} --ignore-certs --collections-path "${MOLECULE_COLLECTIONS}" \;
 ansible-galaxy collection list
 
 find . -name molecule.yml -print0 |

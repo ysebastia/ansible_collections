@@ -17,8 +17,7 @@ if [ ! -f "${DIR}/${guest}.xml" ]; then
 fi
 
 # 2. Check that the VM does not already exist on this host
-virsh dominfo "${guest}" &> /dev/null
-if [[ ${?} -eq 0 ]]; then
+if virsh dominfo "${guest}" &> /dev/null; then
     echo "Error: guest ${guest} already exists on this host. Remove it before restoring."
     exit 1
 fi
