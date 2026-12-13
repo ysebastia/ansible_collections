@@ -9,6 +9,9 @@
     pki_server_mode: "{{ slapd_ssl_server_mode }}"
     pki_server_owner: "{{ slapd_ssl_server_owner }}"
     pki_server_private: "{{ slapd_ssl_private }}"
+    # slapd runs as openldap: the key must be readable by its group
+    # (pki_server_key_group defaults to pki_server_group).
+    pki_server_key_mode: "0640"
     pki_server_san: "{{ slapd_ssl_server_san }}"
 
 - name: Generate certificates server
