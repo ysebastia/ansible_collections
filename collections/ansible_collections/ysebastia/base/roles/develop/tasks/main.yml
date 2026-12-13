@@ -5,9 +5,6 @@
 - name: Vagrant
   ansible.builtin.include_role:
     name: ysebastia.base.develop_vagrant
-- name: Packer
-  ansible.builtin.include_role:
-    name: ysebastia.base.develop_packer
 - name: Terraform
   ansible.builtin.include_role:
     name: ysebastia.base.develop_terraform

@@ -1,8 +1,0 @@
----
-- name: Ensure that PACKER is installed
-  become: true
-  ansible.builtin.apt:
-    name:
-      - jq
-      - libguestfs-tools
-      - packer
