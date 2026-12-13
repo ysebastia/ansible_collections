@@ -1,5 +1,8 @@
 ---
 - name: Converge
   ansible.builtin.import_playbook: ysebastia.base.kvm
+  # The playbook targets ansible_limit (localhost by default). A --limit in
+  # molecule.yml would also apply to create/destroy, which run on localhost.
   vars:
+    ansible_limit: all
     enable_kvm_manager: true
