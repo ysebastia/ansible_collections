@@ -1,0 +1,25 @@
+---
+- name: Ensure that Flatpak is installed
+  become: true
+  ansible.builtin.dnf:
+    name:
+      - flatpak
+- name: Ensure that the Flathub remote is configured
+  become: true
+  community.general.flatpak_remote:
+    name: "{{ kvm_manager_flatpak_remote }}"
+    flatpakrepo_url: "{{ kvm_manager_flatpak_remote_url }}"
+    method: system
+  environment:
+    https_proxy: "{{ kvm_manager_https_proxy }}"
+# Pulls the application and its GNOME runtime (about 1 GB): skipped by molecule.
+- name: Ensure that Virt-manager is installed from Flathub
+  become: true
+  community.general.flatpak:
+    name: "{{ kvm_manager_flatpak_app }}"
+    remote: "{{ kvm_manager_flatpak_remote }}"
+    method: system
+  environment:
+    https_proxy: "{{ kvm_manager_https_proxy }}"
+  tags:
+    - molecule-notest

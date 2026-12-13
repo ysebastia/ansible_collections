@@ -1,9 +1,0 @@
----
-- name: Converge
-  hosts: all
-  tasks:
-    - name: "Include k9s"
-      ansible.builtin.include_role:
-        name: "ysebastia.base.k9s"
-      vars:
-        k9s_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"

@@ -7,3 +7,4 @@
         name: "ysebastia.base.kvm_manager"
       vars:
         enable_kvm_manager: true
+        kvm_manager_https_proxy: "{{ ansible_facts.env.HTTP_PROXY | default('') }}"

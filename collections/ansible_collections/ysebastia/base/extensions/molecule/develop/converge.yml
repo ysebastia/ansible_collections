@@ -12,8 +12,6 @@
         enable_repositories_hashicorp: true
         hashicorp_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
         helm_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
-        k9s_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
         kind_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
         kubectl_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
         kustomize_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
-        tilt_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"

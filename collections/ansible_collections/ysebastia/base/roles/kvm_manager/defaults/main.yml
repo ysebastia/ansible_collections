@@ -1,3 +1,9 @@
 ---
 ansible_action: converge
 enable_kvm_manager: false
+# RHEL 10 and later: virt-manager is no longer shipped (neither RHEL nor EPEL),
+# it is installed from Flathub. Proxy used by flatpak for that download.
+kvm_manager_https_proxy: ""
+kvm_manager_flatpak_remote: flathub
+kvm_manager_flatpak_remote_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+kvm_manager_flatpak_app: org.virt_manager.virt-manager

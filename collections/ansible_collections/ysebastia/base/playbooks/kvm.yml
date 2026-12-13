@@ -5,6 +5,7 @@
   vars:
     enable_repositories_epel: true
     epel_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
+    kvm_manager_https_proxy: "{{ ansible_facts.env.HTTP_PROXY | default('') }}"
   tasks:
     - name: Filesystem
       ansible.builtin.include_role:

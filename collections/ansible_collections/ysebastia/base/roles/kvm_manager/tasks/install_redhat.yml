@@ -4,3 +4,7 @@
   ansible.builtin.dnf:
     name:
       - virt-manager
+  when: ansible_facts.distribution_major_version | int < 10
+- name: Install Virt-manager from Flathub (no longer packaged since RHEL 10)
+  ansible.builtin.include_tasks: install_flatpak.yml
+  when: ansible_facts.distribution_major_version | int >= 10
