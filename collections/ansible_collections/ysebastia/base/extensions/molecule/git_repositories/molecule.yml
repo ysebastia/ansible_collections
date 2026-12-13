@@ -15,10 +15,10 @@ provisioner:
                 username: molecule
                 password: "not/a real:token"
             repositories:
-              - repo: https://github.com/ysebastia/pfConf2Matrix.git
-                dest: git/pfConf2Matrix
+              - repo: https://github.com/ysebastia/docker.git
+                dest: git/docker
                 version: main
-              - repo: https://github.com/ysebastia/pfConf2Matrix.git
+              - repo: https://github.com/ysebastia/docker.git
                 dest: git/override
                 git_config:
                   user.email: override@example.org

@@ -26,7 +26,7 @@
     - name: Add uncommitted work
       become: true
       ansible.builtin.copy:
-        dest: /home/molecule-git/git/pfConf2Matrix/work-in-progress.txt
+        dest: /home/molecule-git/git/docker/work-in-progress.txt
         content: "do not lose me\n"
         owner: molecule-git
         mode: "0644"
@@ -40,7 +40,7 @@
     - name: Work is still there
       become: true
       ansible.builtin.stat:
-        path: /home/molecule-git/git/pfConf2Matrix/work-in-progress.txt
+        path: /home/molecule-git/git/docker/work-in-progress.txt
       register: git_wip
       failed_when: not git_wip.stat.exists
 
