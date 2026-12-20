@@ -1,0 +1,6 @@
+# {{ ansible_managed }}
+# Lu avant le reste de sshd_config et les autres drop-ins (50-redhat.conf,
+# 01-permitrootlogin.conf) : sshd garde la premiere valeur lue.
+{% for key, value in openssh_config | dictsort %}
+{{ key }} {{ value | ternary('yes', 'no') if value is boolean else value }}
+{% endfor %}

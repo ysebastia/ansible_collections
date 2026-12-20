@@ -5,3 +5,9 @@
     - name: "Include openssh"
       ansible.builtin.include_role:
         name: "ysebastia.base.openssh"
+      vars:
+        openssh_password_authentification: "no"
+        openssh_permit_root_login: "no"
+        openssh_config_overrides:
+          AllowTcpForwarding: local
+          AllowAgentForwarding: false

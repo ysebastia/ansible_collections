@@ -1,0 +1,14 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify openssh"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.openssh"
+      vars:
+        ansible_action: verify
+        openssh_password_authentification: "no"
+        openssh_permit_root_login: "no"
+        openssh_config_overrides:
+          AllowTcpForwarding: local
+          AllowAgentForwarding: false

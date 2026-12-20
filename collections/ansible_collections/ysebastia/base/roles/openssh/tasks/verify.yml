@@ -1,0 +1,29 @@
+---
+# sshd -T : configuration effective, cles en minuscules, alias normalises
+# (prohibit-password -> without-password, port ajoute a ListenAddress).
+- name: Read the effective sshd configuration
+  become: true
+  ansible.builtin.command:
+    cmd: sshd -T
+  register: openssh_effective
+  changed_when: false
+  check_mode: false
+
+- name: Check each managed directive
+  vars:
+    openssh_effective_values: >-
+      {{ dict(openssh_effective.stdout_lines | map('split', ' ', 1) | selectattr('1', 'defined')) }}
+    openssh_expected: >-
+      {{ (item.value | ternary('yes', 'no') if item.value is boolean else item.value | string)
+         | lower | replace('prohibit-password', 'without-password') }}
+    openssh_actual: >-
+      {{ openssh_effective_values[item.key | lower] | default('absent')
+         | regex_replace(':[0-9]+$', '') }}
+  ansible.builtin.assert:
+    that:
+      - openssh_actual == openssh_expected
+    fail_msg: "{{ item.key }} : {{ openssh_actual }} en service, {{ openssh_expected }} attendu"
+    quiet: true
+  loop: "{{ openssh_config | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"

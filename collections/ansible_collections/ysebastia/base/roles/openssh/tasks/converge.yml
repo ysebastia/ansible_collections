@@ -1,0 +1,52 @@
+---
+- name: Configure by operating system
+  ansible.builtin.include_tasks: "config_{{ ansible_facts.os_family | lower }}.yml"
+
+# sshd garde la premiere valeur lue, et les drop-ins sont lus avant le reste de
+# sshd_config : une directive ajoutee a la fin de sshd_config peut rester sans
+# effet (01-permitrootlogin.conf d'Anaconda, 50-redhat.conf).
+- name: Read sshd_config
+  become: true
+  ansible.builtin.slurp:
+    src: /etc/ssh/sshd_config
+  register: openssh_sshd_config
+
+- name: Check that sshd_config reads the drop-in directory first
+  ansible.builtin.assert:
+    that:
+      - (openssh_sshd_config.content | b64decode) is search('(?m)^Include /etc/ssh/sshd_config\.d/\*\.conf')
+    fail_msg: "/etc/ssh/sshd_config n'inclut pas sshd_config.d : le drop-in serait ignore"
+
+- name: Drop-in configuration, read before the other files
+  become: true
+  ansible.builtin.template:
+    src: sshd_config.conf.j2
+    dest: "{{ openssh_dropin }}"
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "sshd -t -f %s"
+  notify:
+    - Restart sshd
+  tags: security
+
+- name: Remove the directives formerly appended to sshd_config
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: "^{{ item }}\\s"
+    state: absent
+  loop: "{{ (openssh_config.keys() | list) + openssh_config_legacy_keys }}"
+  notify:
+    - Restart sshd
+  tags: security
+
+- name: Check the whole configuration
+  become: true
+  ansible.builtin.command:
+    cmd: sshd -t
+  changed_when: false
+  tags: security
+
+- name: Check the effective configuration
+  ansible.builtin.include_tasks: verify.yml

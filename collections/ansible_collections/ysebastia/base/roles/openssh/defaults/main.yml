@@ -1,5 +1,9 @@
 ---
+ansible_action: converge
 openssh_password_authentification: "yes"
+# prohibit-password : root par cle seulement (Ansible se connecte en root sur
+# certains hotes) ; "no" pour l'interdire.
+openssh_permit_root_login: "prohibit-password"
 openssh_service: "sshd"
 # sshd directives overridden or added per inventory, e.g.
 #   openssh_config_overrides:
