@@ -1,0 +1,23 @@
+---
+- name: List the pipx applications
+  become: true
+  become_user: "{{ develop_python_pipx_user }}"
+  community.general.pipx_info:
+    include_injected: true
+    executable: "{{ develop_python_pipx_bin }}"
+  register: develop_python_pipx_info
+
+- name: Check the pipx applications and their injected packages
+  vars:
+    develop_python_app: "{{ item.name | regex_replace('[<>=!~;\\[ ].*$', '') }}"
+    develop_python_installed: "{{ develop_python_pipx_info.application | items2dict(key_name='name', value_name='injected') }}"
+  ansible.builtin.assert:
+    that:
+      - develop_python_app in develop_python_installed
+      - (item.inject | default([]) | map('regex_replace', '[<>=!~;\\[ ].*$', ''))
+        is subset(develop_python_installed[develop_python_app] | default({}) | list)
+    fail_msg: "{{ develop_python_app }} or one of its injected packages is missing: {{ develop_python_installed }}"
+    quiet: true
+  loop: "{{ develop_python_all_apps }}"
+  loop_control:
+    label: "{{ item.name }}"

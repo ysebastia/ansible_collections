@@ -1,4 +1,36 @@
 ---
 enable_develop_python: false
 ansible_action: converge
-python_venv_directory: ~/.venv/ansible/
+# Account owning the pipx applications (venvs in ~/.local/share/pipx or
+# ~/.local/pipx, commands in ~/.local/bin of that account).
+develop_python_pipx_user: "{{ ansible_user | default('root') }}"
+# Interpreter of the pipx virtual environments. Empty: python3.12 on EL 9,
+# python3 elsewhere (3.12 or later on EL 10 and Debian 13).
+develop_python_pipx_python: ""
+# State of every application without its own state: latest upgrades the
+# application and its injected packages at each run, present keeps the
+# installed version.
+develop_python_pipx_state: latest
+# Applications installed with pipx. Redefine the list in the inventory to
+# replace it, or use develop_python_pipx_apps_extra to add entries.
+#   - name: ansible-core          # package, or package with a version specifier
+#                                 # (ansible-core==2.21.6) together with
+#                                 # state: present
+#     state: present              # default: develop_python_pipx_state
+#     inject:                     # packages injected into the application venv
+#       - ansible-doctor
+#     inject_apps: true           # also expose the commands of the injected
+#                                 # packages (default: false)
+develop_python_pipx_apps:
+  - name: ansible-core
+    inject:
+      - ansible-doctor
+    inject_apps: true
+  - name: ansible-builder
+  - name: ansible-lint
+  - name: molecule
+    inject:
+      - molecule-plugins[podman]
+  - name: yamllint
+# Applications added to develop_python_pipx_apps (same format).
+develop_python_pipx_apps_extra: []

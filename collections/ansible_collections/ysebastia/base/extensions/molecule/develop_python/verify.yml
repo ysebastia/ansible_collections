@@ -1,0 +1,10 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: "Verify python"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.develop_python"
+      vars:
+        enable_develop_python: true
+        ansible_action: verify

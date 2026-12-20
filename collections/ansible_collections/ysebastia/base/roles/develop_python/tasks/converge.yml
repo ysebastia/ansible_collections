@@ -1,24 +1,80 @@
 ---
-- name: Install packages by operating system
-  ansible.builtin.include_tasks: "{{ lookup('ansible.builtin.first_found', params) }}"
-  vars:
-    params:
-      - "install_{{ ansible_facts.distribution | lower }}{{ ansible_facts.distribution_major_version | lower }}.yml"
-      - "install_{{ ansible_facts.distribution | lower }}.yml"
-      - "install_{{ ansible_facts.os_family | lower }}.yml"
-      - "install.yml"
-    paths:
-      - "tasks"
+- name: Gather facts if ansible_facts.os_family is undefined
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - distribution
+      - distribution_major_version
+      - os_family
+  when:
+    - ansible_facts.os_family is undefined
 
-- name: Create venv directory
+- name: Ensure that Python and venv support are installed
+  become: true
+  ansible.builtin.package:
+    name: "{{ develop_python_packages }}"
+    state: present
+
+- name: Install pipx in its own virtual environment
+  become: true
+  become_user: "{{ develop_python_pipx_user }}"
+  ansible.builtin.pip:
+    name: pipx
+    state: latest # noqa package-latest
+    virtualenv: "{{ develop_python_pipx_venv }}"
+    virtualenv_command: "{{ develop_python_interpreter }} -m venv"
+
+- name: Create the user's bin directory
+  become: true
+  become_user: "{{ develop_python_pipx_user }}"
   ansible.builtin.file:
+    path: ~/.local/bin
     state: directory
-    path: "{{ python_venv_directory }}"
-    owner: "{{ ansible_user | default('root') }}"
-    group: "{{ ansible_user | default('root') }}"
-    mode: "0775"
-  notify:
-    - Update python virtual environment
+    mode: "0755"
 
-- name: Flush handlers
-  ansible.builtin.meta: flush_handlers
+- name: Expose pipx in the user's bin directory
+  become: true
+  become_user: "{{ develop_python_pipx_user }}"
+  ansible.builtin.file:
+    src: "{{ develop_python_pipx_bin }}"
+    dest: ~/.local/bin/pipx
+    state: link
+    # In --check, the venv is missing on a first run
+    force: "{{ ansible_check_mode }}"
+
+# In --check, pipx is missing on a first run: nothing more to show.
+- name: Check pipx
+  become: true
+  become_user: "{{ develop_python_pipx_user }}"
+  ansible.builtin.stat:
+    path: "{{ develop_python_pipx_bin }}"
+  register: develop_python_pipx_stat
+
+- name: Install the pipx applications
+  become: true
+  become_user: "{{ develop_python_pipx_user }}"
+  community.general.pipx:
+    name: "{{ item.name }}"
+    state: "{{ item.state | default(develop_python_pipx_state) }}"
+    python: "{{ develop_python_interpreter }}"
+    include_injected: true
+    executable: "{{ develop_python_pipx_bin }}"
+  loop: "{{ develop_python_all_apps }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: develop_python_pipx_stat.stat.exists
+
+- name: Inject packages into the pipx applications
+  become: true
+  become_user: "{{ develop_python_pipx_user }}"
+  community.general.pipx:
+    # Application name without its version specifier
+    name: "{{ item.name | regex_replace('[<>=!~;\\[ ].*$', '') }}"
+    state: inject
+    inject_packages: "{{ item.inject }}"
+    install_apps: "{{ item.inject_apps | default(false) }}"
+    executable: "{{ develop_python_pipx_bin }}"
+  loop: "{{ develop_python_all_apps | selectattr('inject', 'defined') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: develop_python_pipx_stat.stat.exists

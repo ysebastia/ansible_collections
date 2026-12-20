@@ -1,11 +1,6 @@
 ---
-- name: Configure Python packages if enable_develop_python is defined
+- name: Configure Python tools if enable_develop_python is defined
+  ansible.builtin.include_tasks: "{{ ansible_action }}.yml"
   when:
     - enable_develop_python | bool
-    - ansible_action in ['converge']
-  block:
-    - name: Facts
-      ansible.builtin.include_tasks: "facts.yml"
-
-    - name: Include tasks
-      ansible.builtin.include_tasks: "{{ ansible_action }}.yml"
+    - ansible_action in ['converge', 'verify']

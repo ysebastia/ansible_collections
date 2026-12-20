@@ -1,7 +1,7 @@
 ---
 galaxy_info:
   author: Yannick Sebastia
-  description: Configure Python
+  description: Python tools installed with pipx
   license: GPL-3.0-only
   min_ansible_version: "2.1"
   namespace: ysebastia
@@ -12,8 +12,4 @@ galaxy_info:
     - name: Debian
       versions:
         - all
-dependencies:
-  - role: ysebastia.base.repos_epel
-    vars:
-      enable_repositories_epel: true
-      epel_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
+dependencies: []
