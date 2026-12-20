@@ -4,7 +4,8 @@
   ansible.builtin.file:
     path: /var/lib/save/ldap
     state: directory
-    mode: "0755"
+    # The dumps hold the password hashes.
+    mode: "0700"
 - name: Create script backup
   become: true
   ansible.builtin.copy:

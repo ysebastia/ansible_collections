@@ -33,3 +33,33 @@
   ansible.builtin.assert:
     that:
       - verify_config.stdout == '8 48 0 rsync'
+
+- name: Check the backup metrics
+  when: backuppc_prometheus_textfile | bool
+  become: true
+  block:
+    - name: Run the metrics service
+      ansible.builtin.systemd_service:
+        name: backuppc-prom.service
+        state: started
+      changed_when: false
+
+    - name: Read the metrics
+      ansible.builtin.slurp:
+        src: "{{ backuppc_prometheus_textfile_directory }}/backuppc.prom"
+      register: verify_metrics
+
+    - name: Read the activation of the metrics timer
+      ansible.builtin.stat:
+        path: /etc/systemd/system/timers.target.wants/backuppc-prom.timer
+      register: verify_metrics_timer
+
+    - name: Check that every host of the hosts file is exported
+      ansible.builtin.assert:
+        that:
+          - verify_metrics_timer.stat.exists
+          - verify_metrics_text is search('(?m)^backuppc_exporter_timestamp_seconds [0-9]+$')
+          - verify_metrics_text is search('(?m)^# TYPE backuppc_last_backup_timestamp_seconds gauge$')
+        fail_msg: "{{ verify_metrics_text }}"
+      vars:
+        verify_metrics_text: "{{ verify_metrics.content | b64decode }}"

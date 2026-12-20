@@ -115,3 +115,74 @@
     state: absent
     path: "{{ backuppc_directory_backup }}/.ssh/known_hosts"
   with_items: "{{ backuppc_ssh_key_to_revoke }}"
+
+# Age of the last backup of each host, read by node_exporter (textfile
+# collector) for the SauvegardeAncienne alert. A systemd timer rather than cron:
+# no package to add, and a failure shows as a failed unit in Prometheus.
+- name: Export backup metrics to node_exporter if backuppc_prometheus_textfile is defined
+  when: backuppc_prometheus_textfile | bool
+  become: true
+  block:
+    - name: Create the textfile directory of node_exporter
+      ansible.builtin.file:
+        path: "{{ backuppc_prometheus_textfile_directory }}"
+        state: directory
+        mode: "0755"
+
+    - name: Install the metrics script
+      ansible.builtin.copy:
+        src: backuppc_prom.py
+        dest: /usr/local/sbin/backuppc_prom
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install the metrics service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/backuppc-prom.service
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Export the last BackupPC backups to node_exporter
+
+          [Service]
+          Type=oneshot
+          Nice=10
+          ExecStart=/usr/local/sbin/backuppc_prom --topdir {{ backuppc_directory_backup }} --output {{ backuppc_prometheus_textfile_directory }}/backuppc.prom
+
+    - name: Install the metrics timer
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/backuppc-prom.timer
+        owner: root
+        group: root
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Export the last BackupPC backups to node_exporter every hour
+
+          [Timer]
+          OnCalendar=hourly
+          RandomizedDelaySec=5min
+          Persistent=true
+
+          [Install]
+          WantedBy=timers.target
+
+    # In check mode the unit files above are not written yet.
+    - name: Enable the metrics timer
+      ansible.builtin.systemd_service:
+        name: backuppc-prom.timer
+        state: started
+        enabled: true
+        daemon_reload: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    # Without it, the alert would only see the hosts after the first hour.
+    - name: Write the metrics once
+      ansible.builtin.command:
+        cmd: >-
+          /usr/local/sbin/backuppc_prom --topdir {{ backuppc_directory_backup }}
+          --output {{ backuppc_prometheus_textfile_directory }}/backuppc.prom
+        creates: "{{ backuppc_prometheus_textfile_directory }}/backuppc.prom"

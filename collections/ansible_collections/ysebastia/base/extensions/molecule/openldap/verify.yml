@@ -24,3 +24,56 @@
         # slapcat folds lines longer than 76 characters.
         openldap_acl_lines: >-
           {{ (openldap_config.stdout | regex_replace('\n ', '')).splitlines() | select('match', 'olcAccess:') | list }}
+
+    - name: Dump the LDAP bases (Debian)
+      when: ansible_facts.os_family == "Debian"
+      become: true
+      block:
+        - name: Leave an old world-readable dump, as made before umask 077
+          ansible.builtin.copy:
+            content: "old dump\n"
+            dest: /var/lib/save/ldap/DUMP_ldap_00_old.ldif.bz2
+            mode: "0644"
+
+        - name: Run the dump script
+          ansible.builtin.command: bash /usr/local/sbin/dump_openldap
+          register: openldap_dump
+          changed_when: true
+
+        - name: List the dumps
+          ansible.builtin.find:
+            paths: /var/lib/save/ldap
+          register: openldap_dumps
+
+        - name: Read the backup directory
+          ansible.builtin.stat:
+            path: /var/lib/save/ldap
+          register: openldap_dump_dir
+
+        - name: Read the state of slapd
+          ansible.builtin.service_facts:
+
+        - name: Read the dump of the data base
+          ansible.builtin.shell: >-
+            set -o pipefail &&
+            bzcat /var/lib/save/ldap/DUMP_ldap_{{ '%d' | strftime }}_dc=nodomain.ldif.bz2 | head -1
+          args:
+            executable: /bin/bash
+          register: openldap_dump_head
+          changed_when: false
+
+        - name: Check that the dump is private and slapd kept running
+          ansible.builtin.assert:
+            that:
+              - openldap_dump.rc == 0
+              - openldap_dump.stderr == ""
+              - openldap_dump_dir.stat.mode == "0700"
+              - openldap_dumps.files | length == 2
+              - openldap_dumps.files | map(attribute='mode') | unique == ["0600"]
+              - ansible_facts.services['slapd.service'].state == "running"
+              - 'openldap_dump_head.stdout == "dn: dc=nodomain"'
+            fail_msg: >-
+              rc={{ openldap_dump.rc }} stderr={{ openldap_dump.stderr }}
+              dir={{ openldap_dump_dir.stat.mode }}
+              files={{ openldap_dumps.files | map(attribute='path') | zip(openldap_dumps.files | map(attribute='mode')) | list }}
+              slapd={{ ansible_facts.services['slapd.service'].state }} head={{ openldap_dump_head.stdout }}

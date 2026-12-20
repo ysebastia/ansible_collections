@@ -9,6 +9,11 @@ backuppc_mailadmin: "postmaster@{{ backuppc_domain_name }}"
 # Retired hosts (short name or full path): removed from the hosts file and
 # their directory under pc/ is deleted.
 backuppc_old_save: []
+# Hourly export of the last backup of each host (backuppc.prom) for the
+# textfile collector of node_exporter (directory of the Debian package):
+# feeds the SauvegardeAncienne alert.
+backuppc_prometheus_textfile: true
+backuppc_prometheus_textfile_directory: /var/lib/prometheus/node-exporter
 # Control node directory holding the public SSH key of the server (fetched
 # by backuppc_server, deployed on clients by backuppc_agent).
 backuppc_pubkeys_directory: "{{ inventory_dir }}/files/pubkeys"
