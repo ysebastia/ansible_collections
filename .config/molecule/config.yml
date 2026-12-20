@@ -68,7 +68,7 @@ platforms:
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
   - name: "debian${CI_COMMIT_SHORT_SHA}"
-    image: docker.io/ysebastia/molecule:debian-13.7
+    image: docker.io/ysebastia/molecule:debian-13.8
     pre_build_image: true
     env:
       HTTPS_PROXY: "${HTTPS_PROXY}"
