@@ -2,10 +2,12 @@
 enable_develop_python: false
 ansible_action: converge
 # Account owning the pipx applications (venvs in ~/.local/share/pipx or
-# ~/.local/pipx, commands in ~/.local/bin of that account).
+# ~/.local/pipx, commands in ~/.local/bin of that account). pipx itself is the
+# distribution package (EPEL on EL 10, not available on EL 9: the role then
+# only warns).
 develop_python_pipx_user: "{{ ansible_user | default('root') }}"
-# Interpreter of the pipx virtual environments. Empty: python3.12 on EL 9,
-# python3 elsewhere (3.12 or later on EL 10 and Debian 13).
+# Interpreter of the pipx virtual environments. Empty: the default of the
+# distribution pipx (python3).
 develop_python_pipx_python: ""
 # State of every application without its own state: latest upgrades the
 # application and its injected packages at each run, present keeps the

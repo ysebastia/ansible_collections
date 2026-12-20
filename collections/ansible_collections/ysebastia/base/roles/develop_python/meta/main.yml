@@ -1,7 +1,7 @@
 ---
 galaxy_info:
   author: Yannick Sebastia
-  description: Python tools installed with pipx
+  description: Python tools installed with the distribution pipx
   license: GPL-3.0-only
   min_ansible_version: "2.1"
   namespace: ysebastia

@@ -1,4 +1,14 @@
 ---
+- name: Gather facts if ansible_facts.os_family is undefined
+  ansible.builtin.setup:
+    gather_subset:
+      - "!all"
+      - distribution
+      - distribution_major_version
+      - os_family
+  when:
+    - ansible_facts.os_family is undefined
+
 - name: List the pipx applications
   become: true
   become_user: "{{ develop_python_pipx_user }}"
@@ -6,6 +16,7 @@
     include_injected: true
     executable: "{{ develop_python_pipx_bin }}"
   register: develop_python_pipx_info
+  when: develop_python_supported | bool
 
 - name: Check the pipx applications and their injected packages
   vars:
@@ -21,3 +32,4 @@
   loop: "{{ develop_python_all_apps }}"
   loop_control:
     label: "{{ item.name }}"
+  when: develop_python_supported | bool

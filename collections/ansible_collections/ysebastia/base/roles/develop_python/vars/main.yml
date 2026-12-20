@@ -1,16 +1,11 @@
 ---
-develop_python_el9: "{{ ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version == '9' }}"
-# Interpreter and venv support only: pipx itself comes from PyPI
-# (EPEL 9 no longer ships pipx, community.general.pipx needs pipx >= 1.7.0).
-# python3-packaging: needed by the pip and pipx modules on Ansible's interpreter
-develop_python_packages: >-
-  {{ ['python3-packaging']
-     + (['python3.12', 'python3.12-pip'] if develop_python_el9 | bool
-        else (['python3-venv'] if ansible_facts.os_family == 'Debian' else ['python3', 'python3-pip'])) }}
-develop_python_interpreter: >-
-  {{ develop_python_pipx_python
-     or ('/usr/bin/python3.12' if develop_python_el9 | bool else '/usr/bin/python3') }}
-# pipx installed with pip in its own venv, exposed in ~/.local/bin
-develop_python_pipx_venv: "~/.local/share/pipx-venv"
-develop_python_pipx_bin: "{{ develop_python_pipx_venv }}/bin/pipx"
+# pipx comes from the distribution: EPEL on EL (pipx >= 1.8 on EL 10), main
+# repository on Debian (1.7.1 on Debian 13). community.general.pipx needs
+# pipx >= 1.7.0. EPEL 9 no longer ships pipx: EL 9 is not supported.
+develop_python_supported: "{{ not (ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version == '9') }}"
+# python3-packaging: needed by community.general.pipx for version specifiers
+develop_python_packages:
+  - pipx
+  - python3-packaging
+develop_python_pipx_bin: /usr/bin/pipx
 develop_python_all_apps: "{{ develop_python_pipx_apps + develop_python_pipx_apps_extra }}"
