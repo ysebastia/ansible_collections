@@ -1,16 +1,13 @@
 ---
+# Outils de developpement : chaque role est active par l'inventaire
+# (enable_develop_python, enable_develop_vagrant, enable_develop_terraform).
+# Vagrant et Terraform viennent du depot HashiCorp (enable_repositories_hashicorp,
+# playbook ysebastia.base.repos).
+# Usage : ansible-playbook -K ysebastia.base.develop -l <hotes>
 - name: Develop for ansible environment
-  hosts: "{{ ansible_limit |default('localhost') }}"
+  hosts: "{{ ansible_limit | default('localhost') }}"
   gather_facts: false
   tasks:
-    - name: "Include bootstrap"
+    - name: "Include develop"
       ansible.builtin.include_role:
         name: ysebastia.base.develop
-      vars:
-        enable_base_firewalld: false
-        enable_develop_terraform: true
-        enable_develop_vagrant: true
-        enable_kvm_libvirt: true
-        enable_repositories_epel: true
-        enable_repositories_hashicorp: true
-        epel_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
