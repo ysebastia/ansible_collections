@@ -26,3 +26,14 @@
 - name: Configure MICROSOFT repository
   ansible.builtin.include_role:
     name: ysebastia.base.repos_microsoft
+- name: Configure SLACK repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_slack
+- name: Configure CUDA repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_cuda
+- name: Remove repositories listed in repositories_absent
+  ansible.builtin.include_tasks: absent.yml
+  when:
+    - repositories_absent | length > 0
+    - ansible_action == 'converge'

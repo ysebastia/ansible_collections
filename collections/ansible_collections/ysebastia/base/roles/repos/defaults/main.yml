@@ -1,0 +1,7 @@
+---
+ansible_action: converge
+# Repositories that must not be on the host: their cleanup runs at every
+# converge (no change once removed). Names are the repos_* role suffixes:
+# anthropic, codeready, cuda, docker_ce, epel, hashicorp, microsoft, rpmfusion, slack.
+# A name here must not also have enable_repositories_<name>: true.
+repositories_absent: []

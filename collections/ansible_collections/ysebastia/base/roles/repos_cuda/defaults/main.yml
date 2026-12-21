@@ -1,0 +1,13 @@
+---
+ansible_action: converge
+enable_repositories_cuda: false
+cuda_supported_os: ["redhat"]
+cuda_baseurl: "https://developer.download.nvidia.com/compute/cuda/repos/rhel{{ ansible_facts.distribution_major_version }}/x86_64"
+# NVIDIA signs each RHEL major version with its own key.
+cuda_keys:
+  "9":
+    id: D42D0685
+    fingerprint: 610C7B14E068A878070DA4E99CD0A493D42D0685
+  "10":
+    id: CDF6BA43
+    fingerprint: 327FC5D76A76DC2099AEF71F7ABC4241CDF6BA43

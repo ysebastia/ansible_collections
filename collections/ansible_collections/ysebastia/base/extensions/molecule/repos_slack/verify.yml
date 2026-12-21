@@ -1,0 +1,32 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: Check the Slack repository
+      when: ansible_facts.os_family == 'RedHat'
+      block:
+        - name: Query the slack package in the repository
+          ansible.builtin.command: dnf -q repoquery --repo slack slack
+          register: repos_slack_query
+          changed_when: false
+
+        - name: Check that the repository serves slack
+          ansible.builtin.assert:
+            that:
+              - repos_slack_query.stdout | length > 0
+            quiet: true
+
+        - name: Read the repository file
+          ansible.builtin.slurp:
+            src: /etc/yum.repos.d/slack.repo
+          register: repos_slack_file
+
+        - name: Check that packages are checked (gpgcheck)
+          ansible.builtin.assert:
+            that:
+              - "'gpgcheck = 1' in (repos_slack_file.content | b64decode)"
+            quiet: true
+
+        - name: Check that the Slack daily job is skipped
+          ansible.builtin.command: grep -x slack /etc/cron.daily/jobs.deny
+          changed_when: false

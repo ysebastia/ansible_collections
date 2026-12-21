@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include slack"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.repos_slack"
+      vars:
+        enable_repositories_slack: true
+        slack_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"

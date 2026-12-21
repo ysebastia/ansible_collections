@@ -1,0 +1,79 @@
+---
+- name: Check repositories_absent
+  ansible.builtin.assert:
+    that:
+      - item in repos_absent_supported
+      - not (lookup('ansible.builtin.vars', 'enable_repositories_' ~ item, default=false) | bool)
+    fail_msg: >-
+      repositories_absent: '{{ item }}' is unknown (supported: {{ repos_absent_supported | join(', ') }})
+      or also enabled by enable_repositories_{{ item }}
+    quiet: true
+  loop: "{{ repositories_absent }}"
+  vars:
+    repos_absent_supported: [rpmfusion, epel, codeready, docker_ce, hashicorp, anthropic, microsoft, slack, cuda]
+
+# Explicit includes: the enable flag of each role must be forced, and include_role
+# vars cannot have a templated name.
+- name: Remove RPMFUSION repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_rpmfusion
+  vars:
+    enable_repositories_rpmfusion: true
+    ansible_action: cleanup
+  when: "'rpmfusion' in repositories_absent"
+- name: Remove EPEL repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_epel
+  vars:
+    enable_repositories_epel: true
+    ansible_action: cleanup
+  when: "'epel' in repositories_absent"
+- name: Remove CODEREADY repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_codeready
+  vars:
+    enable_repositories_codeready: true
+    ansible_action: cleanup
+  when: "'codeready' in repositories_absent"
+- name: Remove DOCKER-CE repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_docker_ce
+  vars:
+    enable_repositories_docker_ce: true
+    ansible_action: cleanup
+  when: "'docker_ce' in repositories_absent"
+- name: Remove HASHICORP repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_hashicorp
+  vars:
+    enable_repositories_hashicorp: true
+    ansible_action: cleanup
+  when: "'hashicorp' in repositories_absent"
+- name: Remove ANTHROPIC repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_anthropic
+  vars:
+    enable_repositories_anthropic: true
+    ansible_action: cleanup
+  when: "'anthropic' in repositories_absent"
+- name: Remove MICROSOFT repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_microsoft
+  vars:
+    enable_repositories_microsoft: true
+    ansible_action: cleanup
+  when: "'microsoft' in repositories_absent"
+- name: Remove SLACK repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_slack
+  vars:
+    enable_repositories_slack: true
+    ansible_action: cleanup
+  when: "'slack' in repositories_absent"
+- name: Remove CUDA repository
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_cuda
+  vars:
+    enable_repositories_cuda: true
+    ansible_action: cleanup
+  when: "'cuda' in repositories_absent"

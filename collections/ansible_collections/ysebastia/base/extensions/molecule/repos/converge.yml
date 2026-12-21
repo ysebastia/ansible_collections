@@ -13,3 +13,5 @@
         epel_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
         hashicorp_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
         rpmfusion_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
+        repositories_absent:
+          - docker_ce

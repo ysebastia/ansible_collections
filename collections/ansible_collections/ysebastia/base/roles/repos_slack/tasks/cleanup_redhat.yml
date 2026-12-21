@@ -1,0 +1,23 @@
+---
+- name: Remove Slack repository
+  become: true
+  ansible.builtin.yum_repository:
+    name: slack
+    file: slack
+    state: absent
+- name: Remove Slack signing key
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ slack_key_fingerprint }}"
+    state: absent
+- name: Stat cron jobs.deny
+  ansible.builtin.stat:
+    path: /etc/cron.daily/jobs.deny
+  register: slack_jobs_deny
+- name: Restore the Slack daily job
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/cron.daily/jobs.deny
+    line: slack
+    state: absent
+  when: slack_jobs_deny.stat.exists

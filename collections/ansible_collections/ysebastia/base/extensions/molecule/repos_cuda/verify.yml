@@ -1,0 +1,18 @@
+---
+- name: Verify
+  hosts: all
+  tasks:
+    - name: Query the NVIDIA driver in the CUDA repository
+      ansible.builtin.command: >-
+        dnf -q repoquery --repo cuda-rhel{{ ansible_facts.distribution_major_version }}-x86_64
+        nvidia-driver
+      register: repos_cuda_query
+      changed_when: false
+      when: ansible_facts.os_family == 'RedHat'
+
+    - name: Check that the repository serves the NVIDIA driver
+      ansible.builtin.assert:
+        that:
+          - repos_cuda_query.stdout | length > 0
+        quiet: true
+      when: ansible_facts.os_family == 'RedHat'

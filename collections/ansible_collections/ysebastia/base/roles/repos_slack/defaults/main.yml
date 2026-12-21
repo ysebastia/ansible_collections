@@ -1,0 +1,12 @@
+---
+ansible_action: converge
+enable_repositories_slack: false
+slack_supported_os: ["redhat"]
+# Slack desktop RPM repository (packagecloud). Its metadata is signed with the
+# SHA1 packagecloud key, refused by RHEL 9+: only the packages are checked.
+slack_baseurl: https://packagecloud.io/slacktechnologies/slack/fedora/21/x86_64
+# Slack signing key for its Linux packages. Slack rotates it about once a year:
+# take the new one from https://slack.com/help/articles/115004809166 and check
+# its fingerprint (gpg --show-keys) before changing these values.
+slack_key_url: https://slack.com/gpg/slack_pubkey_20260921.gpg
+slack_key_fingerprint: 60E84ED21B4DB0D4F69D3BB12853479C5FE4F798

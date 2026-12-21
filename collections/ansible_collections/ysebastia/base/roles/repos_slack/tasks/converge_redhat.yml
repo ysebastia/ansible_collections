@@ -1,0 +1,36 @@
+---
+# The key is only imported if its fingerprint matches.
+- name: Import Slack signing key
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ slack_key_url }}"
+    fingerprint: "{{ slack_key_fingerprint }}"
+    state: present
+  environment:
+    https_proxy: "{{ slack_https_proxy | default('') }}"
+# The Slack package writes this file with gpgcheck=0: every package is checked here.
+- name: Configure Slack repository
+  become: true
+  ansible.builtin.yum_repository:
+    name: slack
+    description: slack
+    file: slack
+    baseurl: "{{ slack_baseurl }}"
+    gpgkey: "{{ slack_key_url }}"
+    gpgcheck: true
+    repo_gpgcheck: false
+    sslverify: true
+    enabled: true
+    setype: system_conf_t
+# /etc/cron.daily/slack (shipped by the package, restored by every update)
+# imports the SHA1 packagecloud key each day, refused by RHEL 9+, and mails the
+# error. run-parts skips the jobs listed in jobs.deny, a file no package owns.
+- name: Skip the Slack daily job
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/cron.daily/jobs.deny
+    line: slack
+    create: true
+    owner: root
+    group: root
+    mode: "0644"

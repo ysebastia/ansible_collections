@@ -1,0 +1,23 @@
+---
+# Same repository id and file as NVIDIA's cuda-rhel<N>.repo.
+- name: Import CUDA signing key
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ cuda_baseurl }}/{{ cuda_key.id }}.pub"
+    fingerprint: "{{ cuda_key.fingerprint }}"
+    state: present
+  vars:
+    cuda_key: "{{ cuda_keys[ansible_facts.distribution_major_version] }}"
+  environment:
+    https_proxy: "{{ cuda_https_proxy | default('') }}"
+- name: Configure CUDA repository
+  become: true
+  ansible.builtin.yum_repository:
+    name: "cuda-rhel{{ ansible_facts.distribution_major_version }}-x86_64"
+    description: "cuda-rhel{{ ansible_facts.distribution_major_version }}-x86_64"
+    file: "cuda-rhel{{ ansible_facts.distribution_major_version }}"
+    baseurl: "{{ cuda_baseurl }}"
+    gpgkey: "{{ cuda_baseurl }}/{{ cuda_keys[ansible_facts.distribution_major_version].id }}.pub"
+    gpgcheck: true
+    enabled: true
+    setype: system_conf_t

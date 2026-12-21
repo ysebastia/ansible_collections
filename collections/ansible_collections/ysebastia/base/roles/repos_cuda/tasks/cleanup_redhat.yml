@@ -1,0 +1,13 @@
+---
+# Packages installed from this repository (NVIDIA driver) are kept, without updates.
+- name: Remove CUDA repository
+  become: true
+  ansible.builtin.yum_repository:
+    name: "cuda-rhel{{ ansible_facts.distribution_major_version }}-x86_64"
+    file: "cuda-rhel{{ ansible_facts.distribution_major_version }}"
+    state: absent
+- name: Remove CUDA signing key
+  become: true
+  ansible.builtin.rpm_key:
+    key: "{{ cuda_keys[ansible_facts.distribution_major_version].fingerprint }}"
+    state: absent

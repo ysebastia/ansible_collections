@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include cuda"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.repos_cuda"
+      vars:
+        enable_repositories_cuda: true
+        cuda_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"

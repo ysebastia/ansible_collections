@@ -1,0 +1,14 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../../../../../../../.config/molecule/prepare.yml
+
+# Repository left over on the host: repositories_absent must remove it.
+- name: Leftover repository
+  hosts: all
+  tasks:
+    - name: Install the Docker-CE repository
+      ansible.builtin.include_role:
+        name: "ysebastia.base.repos_docker_ce"
+      vars:
+        enable_repositories_docker_ce: true
+        docker_ce_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
