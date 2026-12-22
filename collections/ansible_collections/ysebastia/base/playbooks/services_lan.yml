@@ -3,9 +3,6 @@
   hosts: "{{ ansible_limit |default('all') }}"
   gather_facts: false
   tasks:
-    - name: BIND
-      ansible.builtin.include_role:
-        name: ysebastia.base.bind
     - name: OPENLDAP
       ansible.builtin.include_role:
         name: ysebastia.base.openldap
