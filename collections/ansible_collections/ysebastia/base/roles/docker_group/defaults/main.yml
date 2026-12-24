@@ -1,4 +1,0 @@
----
-ansible_action: converge
-docker_user_to_append:
-enable_docker_group: false

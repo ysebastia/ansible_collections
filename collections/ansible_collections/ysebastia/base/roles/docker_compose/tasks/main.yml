@@ -1,6 +1,0 @@
----
-- name: Install DOCKER-COMPOSE if docker_compose_enable is defined
-  ansible.builtin.include_tasks: "{{ ansible_action }}.yml"
-  when:
-    - docker_compose_enable | bool
-    - ansible_action in ['converge', 'cleanup']

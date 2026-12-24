@@ -2,16 +2,16 @@
 - name: Verify
   hosts: all
   tasks:
-    - name: Stat the Docker-CE repository files
+    - name: Stat the Microsoft repository files
       ansible.builtin.stat:
         path: "{{ item }}"
       loop:
-        - /etc/yum.repos.d/docker-ce.repo
-        - /etc/apt/sources.list.d/docker-ce.sources
-      register: repos_docker_ce_files
+        - /etc/yum.repos.d/vscode.repo
+        - /etc/apt/sources.list.d/vscode.sources
+      register: repos_microsoft_files
 
-    - name: Check that repositories_absent removed Docker-CE
+    - name: Check that repositories_absent removed the Microsoft repository
       ansible.builtin.assert:
         that:
-          - repos_docker_ce_files.results | selectattr('stat.exists') | list | length == 0
+          - repos_microsoft_files.results | selectattr('stat.exists') | list | length == 0
         quiet: true

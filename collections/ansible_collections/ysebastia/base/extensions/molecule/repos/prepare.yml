@@ -6,9 +6,9 @@
 - name: Leftover repository
   hosts: all
   tasks:
-    - name: Install the Docker-CE repository
+    - name: Install the Microsoft repository
       ansible.builtin.include_role:
-        name: "ysebastia.base.repos_docker_ce"
+        name: "ysebastia.base.repos_microsoft"
       vars:
-        enable_repositories_docker_ce: true
-        docker_ce_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"
+        enable_repositories_microsoft: true
+        microsoft_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"

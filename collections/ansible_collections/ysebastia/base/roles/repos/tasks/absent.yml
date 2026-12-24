@@ -10,7 +10,7 @@
     quiet: true
   loop: "{{ repositories_absent }}"
   vars:
-    repos_absent_supported: [rpmfusion, epel, codeready, docker_ce, hashicorp, anthropic, microsoft, slack, cuda]
+    repos_absent_supported: [rpmfusion, epel, codeready, hashicorp, anthropic, microsoft, slack, cuda]
 
 # Explicit includes: the enable flag of each role must be forced, and include_role
 # vars cannot have a templated name.
@@ -35,13 +35,6 @@
     enable_repositories_codeready: true
     ansible_action: cleanup
   when: "'codeready' in repositories_absent"
-- name: Remove DOCKER-CE repository
-  ansible.builtin.include_role:
-    name: ysebastia.base.repos_docker_ce
-  vars:
-    enable_repositories_docker_ce: true
-    ansible_action: cleanup
-  when: "'docker_ce' in repositories_absent"
 - name: Remove HASHICORP repository
   ansible.builtin.include_role:
     name: ysebastia.base.repos_hashicorp
