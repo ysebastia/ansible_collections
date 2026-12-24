@@ -6,6 +6,11 @@ backuppc_directory_share: /usr/share/backuppc
 backuppc_domain_name: "{{ ansible_facts.domain }}"
 backuppc_httpd_vhost_directory: /etc/apache2/sites-enabled/
 backuppc_mailadmin: "postmaster@{{ backuppc_domain_name }}"
+# Retention ($Conf{FullKeepCnt}, $Conf{IncrKeepCnt}). A list keeps the full
+# backups at doubling intervals: [4, 0, 6] keeps 4 weekly fulls, none every
+# 2 weeks and 6 every 4 weeks, about 6 months of history.
+backuppc_full_keep_cnt: [4, 0, 6]
+backuppc_incr_keep_cnt: 48
 # Retired hosts (short name or full path): removed from the hosts file and
 # their directory under pc/ is deleted.
 backuppc_old_save: []

@@ -25,14 +25,19 @@
       - -e
       - >-
         our %Conf; do '/etc/backuppc/config.pl'; die $@ if $@;
-        print join(' ', $Conf{FullKeepCnt}, $Conf{IncrKeepCnt}, $Conf{BackupZeroFilesIsFatal}, $Conf{XferMethod});
+        my $f = $Conf{FullKeepCnt};
+        print join(' ', (ref $f ? join(',', @$f) : $f), $Conf{IncrKeepCnt}, $Conf{BackupZeroFilesIsFatal}, $Conf{XferMethod});
   register: verify_config
   changed_when: false
 
 - name: Check the effective configuration
   ansible.builtin.assert:
     that:
-      - verify_config.stdout == '8 48 0 rsync'
+      - verify_config.stdout == verify_expected
+  vars:
+    verify_expected: >-
+      {{ [backuppc_full_keep_cnt if backuppc_full_keep_cnt is number else backuppc_full_keep_cnt | join(','),
+          backuppc_incr_keep_cnt, 0, 'rsync'] | join(' ') }}
 
 - name: Check the backup metrics
   when: backuppc_prometheus_textfile | bool

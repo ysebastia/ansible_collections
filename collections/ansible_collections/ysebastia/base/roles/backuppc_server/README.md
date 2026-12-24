@@ -11,7 +11,9 @@ Configure BackupPC server
   - [backuppc_directory_backup](#backuppc_directory_backup)
   - [backuppc_directory_share](#backuppc_directory_share)
   - [backuppc_domain_name](#backuppc_domain_name)
+  - [backuppc_full_keep_cnt](#backuppc_full_keep_cnt)
   - [backuppc_httpd_vhost_directory](#backuppc_httpd_vhost_directory)
+  - [backuppc_incr_keep_cnt](#backuppc_incr_keep_cnt)
   - [backuppc_mailadmin](#backuppc_mailadmin)
   - [backuppc_old_save](#backuppc_old_save)
   - [backuppc_owner](#backuppc_owner)
@@ -79,12 +81,28 @@ backuppc_directory_share: /usr/share/backuppc
 backuppc_domain_name: '{{ ansible_facts.domain }}'
 ```
 
+### backuppc_full_keep_cnt
+
+#### Default value
+
+```YAML
+backuppc_full_keep_cnt: [4, 0, 6]
+```
+
 ### backuppc_httpd_vhost_directory
 
 #### Default value
 
 ```YAML
 backuppc_httpd_vhost_directory: /etc/apache2/sites-enabled/
+```
+
+### backuppc_incr_keep_cnt
+
+#### Default value
+
+```YAML
+backuppc_incr_keep_cnt: 48
 ```
 
 ### backuppc_mailadmin

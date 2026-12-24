@@ -6,12 +6,15 @@
 export LC_ALL=C
 
 # Usage: ./vm-backup.bash <guest> [backup_dir] [norestart]
+# EXCLUDE_DISKS: logical volume names (space separated) left out of the copy,
+# e.g. EXCLUDE_DISKS=vm_backup_data for the BackupPC pool, copied by rsync.
 guest="${1}"
 DIR="${2:-/var/lib/libvirt/backup}"
 NORESTART="${3}"
 SNAP_SIZE="${SNAP_SIZE:-50%ORIGIN}"
 SNAP_SUFFIX="_bkpsnap"
 SHUTDOWN_TIMEOUT=120
+EXCLUDE_DISKS="${EXCLUDE_DISKS:-}"
 
 if [ -z "${guest}" ] ; then
         echo "missing guest argument"
@@ -28,7 +31,20 @@ mkdir -p "${DIR}"  &> /dev/null
 
 echo "$(date) : ${guest}"
 virsh dumpxml "${guest}" > "/tmp/${guest}.xml"
-disks=$(grep "source dev" "/tmp/${guest}.xml" | awk '{print $2}')
+disks=""
+for l in $(grep "source dev" "/tmp/${guest}.xml" | awk '{print $2}')
+do
+        lv=$(echo "${l}" | awk -F '/' '{print $4}'|sed "s/'//g")
+        if [[ " ${EXCLUDE_DISKS} " == *" ${lv} "* ]]; then
+                echo "$(date) : ${lv} excluded (EXCLUDE_DISKS)"
+                continue
+        fi
+        disks="${disks} ${l}"
+done
+if [ -z "${disks}" ]; then
+        echo "$(date) : no disk left to back up for ${guest}"
+        exit 1
+fi
 
 was_running=0
 if [ "$(virsh domstate "${guest}")" == "running" ]; then
@@ -48,6 +64,7 @@ if [ "$(virsh domstate "${guest}")" == "running" ]; then
 fi
 
 snap_ok=1
+rc=0
 for l in ${disks}
 do
         vg=$(echo "${l}" | awk -F '/' '{print $3}')
@@ -81,7 +98,10 @@ do
         snap="/dev/${vg}/${lv}${SNAP_SUFFIX}"
         used=$(lvs --noheading -o snap_percent "${snap}" 2>/dev/null | tr -d ' ')
         echo "$(date) : LVM -> ${lv}.raw"
-        /usr/bin/qemu-img convert -f raw "${snap}" -O raw "${DIR}/${lv}.raw"
+        if ! /usr/bin/qemu-img convert -f raw "${snap}" -O raw "${DIR}/${lv}.raw"; then
+                echo "$(date) : FAILED copy of ${lv} (${DIR}/${lv}.raw is not valid)"
+                rc=1
+        fi
         if [ -n "${used}" ]; then
                 echo "$(date) : snapshot ${lv}${SNAP_SUFFIX} filled at ${used}% (before removal)"
         fi
@@ -90,4 +110,4 @@ do
         echo ""
 done
 cp -f "/tmp/${guest}.xml" "${DIR}/${guest}.xml"
-exit 0
+exit "${rc}"
