@@ -14,6 +14,7 @@
   ansible.builtin.uri:
     url: "{{ 'https' if node_exporter_tls | bool else 'http' }}://localhost:9100/metrics"
     validate_certs: false
+    use_proxy: false
     status_code: "{{ [401] if node_exporter_basic_auth_users | length > 0 else [200] }}"
   register: node_exporter_verify_anonymous
   retries: 5
@@ -24,6 +25,7 @@
   ansible.builtin.uri:
     url: "{{ 'https' if node_exporter_tls | bool else 'http' }}://localhost:9100/metrics"
     validate_certs: false
+    use_proxy: false
     url_username: "{{ item.key }}"
     url_password: "{{ item.value }}"
     force_basic_auth: true

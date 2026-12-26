@@ -5,3 +5,12 @@
     - name: "Include node_exporter"
       ansible.builtin.include_role:
         name: "ysebastia.base.node_exporter"
+
+    - name: Write a metric in the textfile collector directory
+      become: true
+      ansible.builtin.copy:
+        dest: "{{ node_exporter_textfile_directory }}/check.prom"
+        content: |
+          # TYPE textfile_check gauge
+          textfile_check 1
+        mode: "0644"

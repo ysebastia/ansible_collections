@@ -22,28 +22,52 @@
   ansible.builtin.include_tasks: web_config.yml
   when: node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0
 
-# Both packages read ARGS from this file (empty everywhere so far). With a web
-# config, ARGS is set to the flag alone; without, only the flag is removed.
-- name: Pass the web config to node_exporter
+- name: Create the textfile collector directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ node_exporter_textfile_directory }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: node_exporter_textfile_directory | length > 0
+
+# Both packages read ARGS from this file (empty everywhere so far). With managed
+# flags (web config, textfile directory), ARGS is set to them alone; without,
+# only these flags are removed and the rest of ARGS is kept.
+- name: Pass the managed flags to node_exporter
   become: true
   ansible.builtin.lineinfile:
     path: "{{ node_exporter_environment_file }}"
     regexp: "^ARGS="
-    line: 'ARGS="--web.config.file={{ node_exporter_config_dir }}/web-config.yml"'
+    line: "ARGS=\"{{ node_exporter_converge_args | join(' ') }}\""
   notify: Restart node_exporter
+  vars:
+    node_exporter_converge_args: "{{ node_exporter_converge_web_flag + node_exporter_converge_textfile_flag }}"
+    node_exporter_converge_web_flag: >-
+      {{ ['--web.config.file=' ~ node_exporter_config_dir ~ '/web-config.yml']
+         if node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0 else [] }}
+    node_exporter_converge_textfile_flag: >-
+      {{ ['--collector.textfile.directory=' ~ node_exporter_textfile_directory]
+         if node_exporter_textfile_directory | length > 0 else [] }}
   when:
-    - node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0
+    - node_exporter_converge_args | length > 0
     - node_exporter_environment.stat.exists or not ansible_check_mode
 
-- name: Remove the web config flag
+- name: Remove the managed flags
   become: true
   ansible.builtin.replace:
     path: "{{ node_exporter_environment_file }}"
-    regexp: ' ?--web\.config\.file=\S+?(?=["'' ]|$)'
-    replace: ""
+    regexp: '^(ARGS=.*?) ?--{{ item }}=[^"'' ]+'
+    replace: '\1'
   notify: Restart node_exporter
+  loop:
+    # Only on the ARGS line: the comments of the EPEL file document these flags.
+    - 'web\.config\.file'
+    - 'collector\.textfile\.directory'
   when:
     - not (node_exporter_tls | bool or node_exporter_basic_auth_users | length > 0)
+    - node_exporter_textfile_directory | length == 0
     - node_exporter_environment.stat.exists or not ansible_check_mode
 
 - name: Ensure node_exporter is running and enabled at boot

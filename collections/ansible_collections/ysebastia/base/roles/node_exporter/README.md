@@ -11,6 +11,7 @@ Configure Node Exporter
   - [node_exporter_allowed_sources](#node_exporter_allowed_sources)
   - [node_exporter_basic_auth_users](#node_exporter_basic_auth_users)
   - [node_exporter_config_dir](#node_exporter_config_dir)
+  - [node_exporter_textfile_directory](#node_exporter_textfile_directory)
   - [node_exporter_tls](#node_exporter_tls)
   - [node_exporter_tls_san](#node_exporter_tls_san)
 - [Dependencies](#dependencies)
@@ -63,6 +64,14 @@ node_exporter_basic_auth_users: {}
 
 ```YAML
 node_exporter_config_dir: /etc/node_exporter
+```
+
+### node_exporter_textfile_directory
+
+#### Default value
+
+```YAML
+node_exporter_textfile_directory: ''
 ```
 
 ### node_exporter_tls

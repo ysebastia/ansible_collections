@@ -11,3 +11,4 @@ provisioner:
           - "DNS:localhost"
         node_exporter_basic_auth_users:
           prometheus: molecule
+        node_exporter_textfile_directory: /var/lib/node_exporter/textfile_collector

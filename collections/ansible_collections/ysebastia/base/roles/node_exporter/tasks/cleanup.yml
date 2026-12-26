@@ -1,17 +1,22 @@
 ---
-# Undo HTTPS, basic auth and source filtering; the package stays installed.
+# Undo HTTPS, basic auth, textfile directory flag and source filtering; the
+# package and the textfile directory stay.
 - name: Check whether node_exporter is installed
   ansible.builtin.stat:
     path: "{{ node_exporter_environment_file }}"
   register: node_exporter_cleanup_environment
 
-- name: Remove the web config flag
+- name: Remove the managed flags
   become: true
   ansible.builtin.replace:
     path: "{{ node_exporter_environment_file }}"
-    regexp: ' ?--web\.config\.file=\S+?(?=["'' ]|$)'
-    replace: ""
+    regexp: '^(ARGS=.*?) ?--{{ item }}=[^"'' ]+'
+    replace: '\1'
   notify: Restart node_exporter
+  loop:
+    # Only on the ARGS line: the comments of the EPEL file document these flags.
+    - 'web\.config\.file'
+    - 'collector\.textfile\.directory'
   when: node_exporter_cleanup_environment.stat.exists
 
 - name: Remove the node_exporter configuration directory

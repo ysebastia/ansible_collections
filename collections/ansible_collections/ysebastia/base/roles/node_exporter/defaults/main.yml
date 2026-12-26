@@ -18,3 +18,8 @@ node_exporter_tls_san:
 # Empty: no authentication.
 node_exporter_basic_auth_users: {}
 node_exporter_config_dir: /etc/node_exporter
+# Directory of the textfile collector: *.prom files written by local scripts
+# (e.g. the APC UPS metrics of sebastia.sysadmin.apcupsd), passed in ARGS and
+# created by the role. Empty: flag not passed, package default (Debian:
+# /var/lib/prometheus/node-exporter; EPEL: none).
+node_exporter_textfile_directory: ""

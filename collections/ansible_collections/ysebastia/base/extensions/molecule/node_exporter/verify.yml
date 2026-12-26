@@ -7,3 +7,20 @@
         name: "ysebastia.base.node_exporter"
       vars:
         ansible_action: verify
+
+    - name: Read the metrics
+      ansible.builtin.uri:
+        url: https://localhost:9100/metrics
+        validate_certs: false
+        use_proxy: false
+        url_username: prometheus
+        url_password: molecule
+        force_basic_auth: true
+        return_content: true
+      register: verify_metrics
+
+    # Metric not named "molecule": the basic auth password is masked in the content.
+    - name: Check the textfile collector reads its directory
+      ansible.builtin.assert:
+        that:
+          - "'textfile_check 1' in verify_metrics.content"
