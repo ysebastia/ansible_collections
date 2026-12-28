@@ -2,11 +2,14 @@
 # Prerequis de Vagrant (anciennes dependances meta/), dans le meme ordre.
 - name: Prerequisites (HashiCorp repository, KVM filesystem, libvirt)
   ansible.builtin.include_role:
-    name: "{{ item }}"
+    name: "{{ develop_vagrant_prerequisite }}"
   loop:
     - ysebastia.base.repos_hashicorp
     - ysebastia.base.kvm_filesystem
     - ysebastia.base.kvm_libvirt
+  # Pas item : les roles inclus bouclent eux-memes sur item (include_vars).
+  loop_control:
+    loop_var: develop_vagrant_prerequisite
   vars:
     libvirt_dependencies: true
 
