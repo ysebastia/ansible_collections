@@ -8,7 +8,6 @@ Configure Vagrant for KVM
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [enable_develop_vagrant](#enable_develop_vagrant)
-  - [python_venv_directory](#python_venv_directory)
 - [Dependencies](#dependencies)
 - [License](#license)
 - [Author](#author)
@@ -37,19 +36,9 @@ ansible_action: converge
 enable_develop_vagrant: false
 ```
 
-### python_venv_directory
-
-#### Default value
-
-```YAML
-python_venv_directory: ~/.venv/ansible/
-```
-
 ## Dependencies
 
-- ysebastia.base.repos_hashicorp
-- ysebastia.base.kvm_filesystem
-- ysebastia.base.kvm_libvirt
+None.
 
 ## License
 

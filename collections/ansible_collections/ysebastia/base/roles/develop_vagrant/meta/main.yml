@@ -12,9 +12,6 @@ galaxy_info:
     - name: Debian
       versions:
         - all
-dependencies:
-  - role: ysebastia.base.repos_hashicorp
-  - role: ysebastia.base.kvm_filesystem
-  - role: ysebastia.base.kvm_libvirt
-    vars:
-      libvirt_dependencies: true
+# Depot HashiCorp, systeme de fichiers et libvirt : inclus par tasks/converge.yml,
+# sous enable_develop_vagrant (en meta/, ils tournaient meme avec le flag a false).
+dependencies: []

@@ -1,4 +1,15 @@
 ---
+# Prerequis de Vagrant (anciennes dependances meta/), dans le meme ordre.
+- name: Prerequisites (HashiCorp repository, KVM filesystem, libvirt)
+  ansible.builtin.include_role:
+    name: "{{ item }}"
+  loop:
+    - ysebastia.base.repos_hashicorp
+    - ysebastia.base.kvm_filesystem
+    - ysebastia.base.kvm_libvirt
+  vars:
+    libvirt_dependencies: true
+
 - name: Install packages by operating system
   ansible.builtin.include_tasks: "install_{{ ansible_facts.distribution | lower }}.yml"
 
