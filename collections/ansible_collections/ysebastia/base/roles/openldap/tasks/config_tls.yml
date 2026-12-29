@@ -18,6 +18,17 @@
   ansible.builtin.include_role:
     name: ysebastia.base.pki_server
 
+# slapd loads its certificate at start only.
+- name: Restart slapd for the new certificate
+  become: true
+  ansible.builtin.systemd_service:
+    name: slapd
+    state: restarted
+  when:
+    - slapd_ssl_internal | bool
+    - pki_server_cert_written is defined
+    - pki_server_cert_written is changed
+
 - name: Get internal CA
   ansible.builtin.include_role:
     name: ysebastia.base.pki_deploy_ca
