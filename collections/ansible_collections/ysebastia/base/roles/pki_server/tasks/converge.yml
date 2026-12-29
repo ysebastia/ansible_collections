@@ -28,6 +28,7 @@
         - name: Create certificate signing request (CSR)
           community.crypto.openssl_csr_pipe:
             privatekey_path: "{{ pki_ca_path }}private/{{ pki_server_name }}.key"
+            common_name: "{{ pki_server_common_name }}"
             subject_alt_name: "{{ pki_server_san }}"
           register: pki_server_csr
           changed_when: false
@@ -53,8 +54,8 @@
             - pki_server_existing.stat.exists
             - pki_server_existing_info.valid_at.renew
 
-        # Kept as is while it matches the CSR (same key and SAN) and does not
-        # expire within pki_server_renew_days; signed again otherwise.
+        # Kept as is while it matches the CSR (same key, subject and SAN) and does
+        # not expire within pki_server_renew_days; signed again otherwise.
         - name: Sign the certificate with the CA
           community.crypto.x509_certificate_pipe:
             content: "{{ (pki_server_existing_content.content | b64decode) if pki_server_existing_content.content is defined else omit }}"
@@ -81,6 +82,8 @@
           register: pki_server_private_key
           no_log: true
 
+    # Registered for the calling role: a service that loads its certificate at
+    # start only is restarted when pki_server_cert_written is changed.
     - name: Write the certificate on the server
       become: true
       ansible.builtin.copy:
@@ -89,6 +92,7 @@
         owner: "{{ pki_server_owner }}"
         group: "{{ pki_server_group }}"
         mode: "{{ pki_server_mode }}"
+      register: pki_server_cert_written
 
     - name: Write the private key on the server
       become: true

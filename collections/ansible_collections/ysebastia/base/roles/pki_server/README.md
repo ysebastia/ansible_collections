@@ -16,6 +16,7 @@ Sign server certificate
   - [pki_ca_path](#pki_ca_path)
   - [pki_ca_secret_passphrase](#pki_ca_secret_passphrase)
   - [pki_server_cert_dest](#pki_server_cert_dest)
+  - [pki_server_common_name](#pki_server_common_name)
   - [pki_server_group](#pki_server_group)
   - [pki_server_host](#pki_server_host)
   - [pki_server_key_dest](#pki_server_key_dest)
@@ -119,6 +120,15 @@ pki_ca_secret_passphrase: ansible
 
 ```YAML
 pki_server_cert_dest: '{{ pki_path }}certs/{{ pki_server_name }}.pem'
+```
+
+### pki_server_common_name
+
+#### Default value
+
+```YAML
+pki_server_common_name: "{{ ((pki_server_san | select('match', '^DNS:') | list) +
+  pki_server_san) | first | regex_replace('^[^:]+:', '') }}"
 ```
 
 ### pki_server_group

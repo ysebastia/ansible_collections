@@ -15,6 +15,10 @@ pki_server_host: "{{ inventory_hostname_short }}"
 pki_server_name: "{{ pki_server_host }}"
 pki_server_san:
   - "DNS:{{ inventory_hostname }}"
+# Subject CN: first DNS name of pki_server_san (first entry otherwise). A
+# certificate with an empty subject needs a critical subjectAltName (RFC 5280),
+# which Java rejects ("Failed to parse server certificates") when it is not.
+pki_server_common_name: "{{ ((pki_server_san | select('match', '^DNS:') | list) + pki_server_san) | first | regex_replace('^[^:]+:', '') }}"
 # Validity of a new certificate, and renewal: a certificate expiring within
 # pki_server_renew_days is signed again at the next run (same key).
 pki_server_not_after: "+730d"

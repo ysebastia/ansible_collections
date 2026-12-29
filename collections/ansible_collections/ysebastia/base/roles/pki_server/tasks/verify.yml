@@ -21,6 +21,7 @@
     that:
       - pki_server_verify_cert.valid_at.renew
       - pki_server_san | difference(pki_server_verify_cert.subject_alt_name) | length == 0
+      - pki_server_verify_cert.subject.commonName | default('') == pki_server_common_name
       - pki_server_verify_key.stat.exists
       - pki_server_verify_key.stat.mode == pki_server_key_mode
       - pki_server_verify_key.stat.pw_name == pki_server_key_owner
