@@ -5,3 +5,10 @@
 - name: Apply ACL # noqa no-changed-when
   become: true
   ansible.builtin.command: ldapmodify -H ldapi:/// -Y EXTERNAL -f /root/acl.ldif
+# New listen URLs (SLAPD_SERVICES): after the TLS configuration, so ldaps:///
+# starts with the server certificate.
+- name: Restart slapd
+  become: true
+  ansible.builtin.systemd_service:
+    name: slapd
+    state: restarted

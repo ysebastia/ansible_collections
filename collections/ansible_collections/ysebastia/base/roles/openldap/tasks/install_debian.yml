@@ -45,6 +45,15 @@
   ansible.builtin.apt:
     name: "{{ openldap_package }}"
 
+- name: URLs slapd listens on
+  become: true
+  ansible.builtin.lineinfile:
+    path: /etc/default/slapd
+    regexp: "^SLAPD_SERVICES="
+    line: "SLAPD_SERVICES=\"{{ openldap_services | join(' ') }}\""
+  notify:
+    - Restart slapd
+
 # The ACL and TLS handlers talk to slapd over ldapi:///.
 - name: Ensure slapd is running and enabled at boot
   become: true

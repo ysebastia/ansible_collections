@@ -9,6 +9,12 @@ ldap_bind_pw: admin
 openldap_acl: []
 openldap_acl_database: "olcDatabase={1}mdb,cn=config"
 openldap_supported_os: ["debian"]
+# URLs slapd listens on (SLAPD_SERVICES of /etc/default/slapd). Add "ldaps:///"
+# for clients without StartTLS (e.g. the Jenkins LDAP plugin): it needs a server
+# certificate (slapd_ssl_internal) and opens the ldaps service in firewalld.
+openldap_services:
+  - "ldap:///"
+  - "ldapi:///"
 slapd_ssl_internal: false
 slapd_ssl_server_group: openldap
 slapd_ssl_server_host: ssl-cert-snakeoil

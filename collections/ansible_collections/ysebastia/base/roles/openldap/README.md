@@ -12,6 +12,7 @@ Configure OpenLdap
   - [ldap_bind_pw](#ldap_bind_pw)
   - [openldap_acl](#openldap_acl)
   - [openldap_acl_database](#openldap_acl_database)
+  - [openldap_services](#openldap_services)
   - [openldap_supported_os](#openldap_supported_os)
   - [slapd_ssl_internal](#slapd_ssl_internal)
   - [slapd_ssl_server_group](#slapd_ssl_server_group)
@@ -77,6 +78,16 @@ openldap_acl: []
 
 ```YAML
 openldap_acl_database: olcDatabase={1}mdb,cn=config
+```
+
+### openldap_services
+
+#### Default value
+
+```YAML
+openldap_services:
+  - ldap:///
+  - ldapi:///
 ```
 
 ### openldap_supported_os

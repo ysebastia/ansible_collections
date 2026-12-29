@@ -6,3 +6,12 @@
     permanent: true
     immediate: true
     state: enabled
+
+- name: Allow LDAPS traffic when slapd listens on ldaps:///
+  become: true
+  ansible.posix.firewalld:
+    service: ldaps
+    permanent: true
+    immediate: true
+    state: enabled
+  when: openldap_services | select('match', '^ldaps:') | list | length > 0
