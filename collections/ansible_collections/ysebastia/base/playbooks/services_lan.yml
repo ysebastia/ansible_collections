@@ -1,6 +1,6 @@
 ---
 - name: Deploy Service
-  hosts: "{{ ansible_limit |default('all') }}"
+  hosts: all
   gather_facts: false
   tasks:
     - name: OPENLDAP

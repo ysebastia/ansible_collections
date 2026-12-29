@@ -21,7 +21,7 @@ pipx install ansible-core==2.21.6
 pipx install ansible-lint==26.6.0
 pipx install molecule==26.11.0
 pipx inject molecule molecule-plugins[podman]==26.11.0
-find . -name requirements.yml -exec ansible-galaxy collection install --force -r {} --ignore-certs --collections-path "${MOLECULE_COLLECTIONS}" \;
+find . -name requirements.yml -exec ansible-galaxy collection install -r {} --collections-path "${MOLECULE_COLLECTIONS}" \;
 ansible-galaxy collection list
 
 # Every scenario runs even when one fails, so a single CI run lists them all;

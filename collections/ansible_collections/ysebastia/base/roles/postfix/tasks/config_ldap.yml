@@ -17,10 +17,14 @@
       become: true
       ansible.builtin.lineinfile:
         path: /etc/postfix/master.cf
-        line: "{{ postfix_virtual_transport }} unix - n n - - pipe flags=DRhu user={{ postfix_virtual_uid }}:{{ postfix_virtual_gid }} argv={{ postfix_dovecot_deliver
-          }} -f ${sender} -d ${recipient} -d ${user}"
+        line: "{{ postfix_master_cf_transport }}"
         regex: ^{{ postfix_virtual_transport }}
         state: present
+      vars:
+        postfix_master_cf_transport: >-
+          {{ postfix_virtual_transport }} unix - n n - - pipe flags=DRhu
+          user={{ postfix_virtual_uid }}:{{ postfix_virtual_gid }}
+          argv={{ postfix_dovecot_deliver }} -f ${sender} -d ${recipient} -d ${user}
       notify:
         - Restart postfix
     - name: Configure DOVECOT transport in main.cf

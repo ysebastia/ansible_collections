@@ -1,6 +1,6 @@
 ---
 - name: Bootstrap repositories
-  hosts: "{{ ansible_limit |default('all') }}"
+  hosts: all
   gather_facts: false
   tasks:
     - name: Configure repository

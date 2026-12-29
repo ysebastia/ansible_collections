@@ -4,5 +4,5 @@
   # The playbook targets ansible_limit (localhost by default). A --limit in
   # molecule.yml would also apply to create/destroy, which run on localhost.
   vars:
-    ansible_limit: all
+    ansible_limit: all  # noqa: var-naming[read-only]
     enable_kvm_manager: true

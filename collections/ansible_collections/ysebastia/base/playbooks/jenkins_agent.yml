@@ -1,6 +1,6 @@
 ---
 - name: Deploy Jenkins agent
-  hosts: "{{ ansible_limit |default('all') }}"
+  hosts: all
   gather_facts: false
   tasks:
     - name: Jenkins agent
