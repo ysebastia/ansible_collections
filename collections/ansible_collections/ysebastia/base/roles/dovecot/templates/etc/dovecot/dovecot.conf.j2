@@ -122,7 +122,9 @@ userdb ldap {
     gid = {{ dovecot_virtual_gid }}
     home = {{ dovecot_virtual_mailbox_base }}/%{user | lower}
     mail_path = {{ dovecot_virtual_mailbox_base }}/%{user | lower}/Maildir
+{% if not dovecot_ldap_passdb_bind %}
     password = %{ldap:userpassword}
+{% endif %}
     uid = {{ dovecot_virtual_uid }}
     user = %{ldap:uid}
   }

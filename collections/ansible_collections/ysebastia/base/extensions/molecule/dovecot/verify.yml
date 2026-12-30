@@ -38,6 +38,8 @@
         that:
           - "'ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi' in dovecot_verify_root.stdout_lines"
           - "'molecule-secret' in dovecot_verify_root.stdout_lines"
+          # bind utilisateur : aucun champ ne lit userPassword (le compte de liaison n'y a pas acces)
+          - dovecot_verify_conf.stdout is not search('userpassword')
           # dans le bloc passdb ldap, doveconf -n abrege passdb_ldap_bind en bind
           - dovecot_verify_conf.stdout is search('passdb ldap \\{(?s:.*?)\\n  bind = yes')
           - dovecot_verify_vmail.stdout == 'ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi'
