@@ -1,4 +1,6 @@
 ---
+# libvirt-devel est dans CodeReady Builder (CRB), desactive par defaut sur RHEL :
+# active le temps de l'installation seulement, comme crb pour AlmaLinux.
 - name: Ensure that VAGRANT is installed
   become: true
   ansible.builtin.dnf:
@@ -7,3 +9,4 @@
       - libvirt-devel
       - python3-devel
       - vagrant
+    enablerepo: "{{ develop_vagrant_redhat_crb_repository }}"

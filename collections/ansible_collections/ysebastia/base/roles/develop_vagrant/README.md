@@ -7,6 +7,7 @@ Configure Vagrant for KVM
 - [Requirements](#requirements)
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
+  - [develop_vagrant_redhat_crb_repository](#develop_vagrant_redhat_crb_repository)
   - [enable_develop_vagrant](#enable_develop_vagrant)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -26,6 +27,16 @@ Configure Vagrant for KVM
 
 ```YAML
 ansible_action: converge
+```
+
+### develop_vagrant_redhat_crb_repository
+
+#### Default value
+
+```YAML
+develop_vagrant_redhat_crb_repository: >-
+  codeready-builder-for-rhel-{{ ansible_facts.distribution_major_version }}-{{ ansible_facts.architecture
+  }}-rpms
 ```
 
 ### enable_develop_vagrant

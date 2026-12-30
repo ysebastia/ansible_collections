@@ -1,3 +1,6 @@
 ---
 enable_develop_vagrant: false
 ansible_action: converge
+# Depot CodeReady Builder active pour l'installation sur RHEL (libvirt-devel).
+develop_vagrant_redhat_crb_repository: >-
+  codeready-builder-for-rhel-{{ ansible_facts.distribution_major_version }}-{{ ansible_facts.architecture }}-rpms
