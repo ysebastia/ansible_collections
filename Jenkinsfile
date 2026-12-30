@@ -12,17 +12,13 @@ def podman(String image, String cmd) {
       --env 'ANSIBLE_*' --entrypoint /bin/sh "$PODMAN_IMAGE" -c "$PODMAN_CMD"'''
   }
 }
+// Collections in the container HOME ($WORKSPACE@tmp/home), kept from one build to
+// the next: without --force, Galaxy is only called when a version of
+// requirements.yml changes. No jobcacher cache: it resolved
+// "~/.ansible/collections" against the workspace (a literal "~" directory,
+// always empty), and requirements.yml is not at the root of the workspace.
 def ansiblelint(quality) {
-  sh 'mkdir -p "~/.ansible/collections"'
-  cache(caches: [
-    arbitraryFileCache(
-        path: "~/.ansible/collections",
-        includes: "**/*",
-        cacheValidityDecidingFile: "requirements.yml"
-    )
-  ]) {
-    podman('docker.io/ysebastia/ansible-lint:26.6.0', 'find . -name requirements.yml -exec ansible-galaxy collection install --force -r {} --ignore-certs --collections-path "~/.ansible/collections" \\;')
-  }
+  podman('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-galaxy collection install -r collections/ansible_collections/ysebastia/base/requirements.yml --ignore-certs --collections-path "$HOME/.ansible/collections"')
   podman('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-galaxy collection list')
   sh 'touch ansible-lint.txt'
   podman('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-lint -p | tee -a ansible-lint.txt')
