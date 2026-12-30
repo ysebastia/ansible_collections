@@ -12,6 +12,11 @@
         enable_base_firewalld: true
         enable_service_apache: true
         enable_service_apache_ldap: true
+        backuppc_ldap_bind_dn: cn=backuppc,ou=services,dc=example,dc=org
+        backuppc_ldap_bind_pw: molecule-secret
+        backuppc_ldap_starttls: true
+        backuppc_ldap_ca_deploy: false
+        backuppc_ldap_ca_file: /etc/ssl/certs/ca-certificates.crt
         # Out of the molecule inventory directory: a .pub file there is parsed
         # as an inventory source by the next playbook (verify).
         backuppc_pubkeys_directory: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}/pubkeys"

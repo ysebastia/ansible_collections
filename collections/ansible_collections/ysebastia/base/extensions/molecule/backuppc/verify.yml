@@ -24,3 +24,30 @@
             that:
               - ansible_facts.getent_passwd['backuppc'][1] == '850'
               - ansible_facts.getent_passwd['backuppc'][2] == '850'
+
+    - name: Check the LDAP web access configuration
+      when: ansible_facts.os_family == "Debian"
+      block:
+        - name: Stat BackupPC.conf
+          ansible.builtin.stat:
+            path: /etc/apache2/sites-enabled/BackupPC.conf
+          register: backuppc_verify_conf
+
+        - name: Read BackupPC.conf
+          become: true
+          ansible.builtin.slurp:
+            src: /etc/apache2/sites-enabled/BackupPC.conf
+          register: backuppc_verify_conf_content
+
+        - name: Check the Apache configuration syntax
+          become: true
+          ansible.builtin.command: apache2ctl configtest
+          changed_when: false
+
+        - name: Check the bind account, StartTLS and file protection
+          ansible.builtin.assert:
+            that:
+              - backuppc_verify_conf.stat.mode == '0640'
+              - "'AuthLDAPBindDN cn=backuppc,ou=services,dc=example,dc=org' in (backuppc_verify_conf_content.content | b64decode)"
+              - "'LDAPTrustedGlobalCert CA_BASE64 /etc/ssl/certs/ca-certificates.crt' in (backuppc_verify_conf_content.content | b64decode)"
+              - (backuppc_verify_conf_content.content | b64decode) is search('AuthLDAPURL "ldap://[^"]+" TLS')

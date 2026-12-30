@@ -14,6 +14,13 @@ Configure BackupPC server
   - [backuppc_full_keep_cnt](#backuppc_full_keep_cnt)
   - [backuppc_httpd_vhost_directory](#backuppc_httpd_vhost_directory)
   - [backuppc_incr_keep_cnt](#backuppc_incr_keep_cnt)
+  - [backuppc_ldap_base](#backuppc_ldap_base)
+  - [backuppc_ldap_bind_dn](#backuppc_ldap_bind_dn)
+  - [backuppc_ldap_bind_pw](#backuppc_ldap_bind_pw)
+  - [backuppc_ldap_ca_deploy](#backuppc_ldap_ca_deploy)
+  - [backuppc_ldap_ca_file](#backuppc_ldap_ca_file)
+  - [backuppc_ldap_host](#backuppc_ldap_host)
+  - [backuppc_ldap_starttls](#backuppc_ldap_starttls)
   - [backuppc_mailadmin](#backuppc_mailadmin)
   - [backuppc_old_save](#backuppc_old_save)
   - [backuppc_owner](#backuppc_owner)
@@ -103,6 +110,64 @@ backuppc_httpd_vhost_directory: /etc/apache2/sites-enabled/
 
 ```YAML
 backuppc_incr_keep_cnt: 48
+```
+
+### backuppc_ldap_base
+
+#### Default value
+
+```YAML
+backuppc_ldap_base: "{{ ldap_base_people | default('dc=' ~ (ansible_facts.domain |
+  split('.') | join(',dc='))) }}"
+```
+
+### backuppc_ldap_bind_dn
+
+#### Default value
+
+```YAML
+backuppc_ldap_bind_dn: "{{ ldap_bind_dn | default('') }}"
+```
+
+### backuppc_ldap_bind_pw
+
+#### Default value
+
+```YAML
+backuppc_ldap_bind_pw: "{{ ldap_bind_pw | default('') }}"
+```
+
+### backuppc_ldap_ca_deploy
+
+#### Default value
+
+```YAML
+backuppc_ldap_ca_deploy: true
+```
+
+### backuppc_ldap_ca_file
+
+#### Default value
+
+```YAML
+backuppc_ldap_ca_file: "{{ pki_path | default('/etc/ssl/') }}certs/{{ pki_ca_file
+  | default('ca.pem') }}"
+```
+
+### backuppc_ldap_host
+
+#### Default value
+
+```YAML
+backuppc_ldap_host: "{{ ldap_host | default('ldap.' ~ ansible_facts.domain) }}"
+```
+
+### backuppc_ldap_starttls
+
+#### Default value
+
+```YAML
+backuppc_ldap_starttls: false
 ```
 
 ### backuppc_mailadmin

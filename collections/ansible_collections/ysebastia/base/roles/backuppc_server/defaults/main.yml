@@ -32,3 +32,17 @@ backuppc_url: "http://{{ backuppc_serverhost }}.{{ backuppc_domain_name }}/Backu
 enable_backuppc_server: false
 enable_service_apache: true
 enable_service_apache_ldap: true
+# Authentification LDAP de l'interface web (enable_service_apache_ldap). Valeurs par
+# defaut tirees des variables globales ldap_* ; surchargeables par role (compte de
+# liaison propre a BackupPC).
+backuppc_ldap_host: "{{ ldap_host | default('ldap.' ~ ansible_facts.domain) }}"
+backuppc_ldap_bind_dn: "{{ ldap_bind_dn | default('') }}"
+backuppc_ldap_bind_pw: "{{ ldap_bind_pw | default('') }}"
+backuppc_ldap_base: "{{ ldap_base_people | default('dc=' ~ (ansible_facts.domain | split('.') | join(',dc='))) }}"
+# StartTLS vers l'annuaire (AuthLDAPURL ... TLS), en verifiant le certificat de slapd
+# par la CA backuppc_ldap_ca_file (LDAPTrustedGlobalCert).
+backuppc_ldap_starttls: false
+backuppc_ldap_ca_file: "{{ pki_path | default('/etc/ssl/') }}certs/{{ pki_ca_file | default('ca.pem') }}"
+# Deposer la CA de la PKI interne (ysebastia.base.pki_deploy_ca : pki_ca_host,
+# pki_ca_file) quand StartTLS est actif. false : backuppc_ldap_ca_file existe deja.
+backuppc_ldap_ca_deploy: true
