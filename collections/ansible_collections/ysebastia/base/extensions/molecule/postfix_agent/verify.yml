@@ -1,0 +1,31 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Gather the installed packages
+      ansible.builtin.package_facts:
+
+    # As an unprivileged user, systemctl looks for the user bus and lists nothing
+    - name: Gather the services
+      become: true
+      ansible.builtin.service_facts:
+
+    - name: Read the Postfix parameters set by the role
+      ansible.builtin.command: postconf -h {{ item }}
+      loop:
+        - inet_interfaces
+        - myhostname
+      register: verify_postfix_agent_params
+      changed_when: false
+
+    - name: Check Postfix
+      ansible.builtin.assert:
+        that:
+          - "'postfix' in ansible_facts.packages"
+          - ansible_facts.os_family != 'Debian' or 'mailutils' in ansible_facts.packages
+          - ansible_facts.services['postfix.service'].state == 'running'
+          - ansible_facts.services['postfix.service'].status == 'enabled'
+          - verify_postfix_agent_params.results[0].stdout == 'loopback-only'
+          - verify_postfix_agent_params.results[1].stdout == ansible_facts.fqdn
+        quiet: true

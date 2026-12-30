@@ -1,0 +1,64 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  vars:
+    verify_pki_ca_path: /root/pki/ansible/
+  tasks:
+    - name: Stat the PKI directories
+      become: true
+      ansible.builtin.stat:
+        path: "{{ verify_pki_ca_path }}{{ item }}"
+      loop:
+        - certs
+        - private
+      register: verify_pki_ca_dirs
+    - name: The PKI directories exist with the expected owner and mode
+      ansible.builtin.assert:
+        that:
+          - item.stat.isdir
+          - item.stat.pw_name == 'root'
+          - item.stat.mode == '0755'
+        quiet: true
+      loop: "{{ verify_pki_ca_dirs.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+    - name: The private directory belongs to the expected group
+      ansible.builtin.assert:
+        that:
+          - verify_pki_ca_dirs.results[1].stat.gr_name == ('ssl-cert' if ansible_facts.os_family == 'Debian' else 'root')
+        quiet: true
+    - name: Read the CA private key
+      become: true
+      community.crypto.openssl_privatekey_info:
+        path: "{{ verify_pki_ca_path }}private/ca-ansible.key"
+        passphrase: ansible
+      register: verify_pki_ca_key
+    - name: Look for the encryption marker of the CA private key
+      become: true
+      ansible.builtin.command: grep -c 'ENCRYPTED' {{ verify_pki_ca_path }}private/ca-ansible.key
+      register: verify_pki_ca_key_encrypted
+      changed_when: false
+      failed_when: false
+    - name: The CA private key is protected by the passphrase
+      ansible.builtin.assert:
+        that:
+          - verify_pki_ca_key.can_load_key
+          - verify_pki_ca_key_encrypted.stdout | int > 0
+        quiet: true
+    - name: Read the CA certificate
+      become: true
+      community.crypto.x509_certificate_info:
+        path: "{{ verify_pki_ca_path }}certs/ca-ansible.pem"
+      register: verify_pki_ca_cert
+    - name: The certificate is a self-signed CA matching the key
+      ansible.builtin.assert:
+        that:
+          - verify_pki_ca_cert.subject.commonName == 'Ansible CA'
+          - verify_pki_ca_cert.issuer.commonName == 'Ansible CA'
+          - verify_pki_ca_cert.basic_constraints == ['CA:TRUE']
+          - verify_pki_ca_cert.basic_constraints_critical
+          - verify_pki_ca_cert.key_usage == ['Certificate Sign']
+          - verify_pki_ca_cert.key_usage_critical
+          - verify_pki_ca_cert.public_key == verify_pki_ca_key.public_key
+        quiet: true

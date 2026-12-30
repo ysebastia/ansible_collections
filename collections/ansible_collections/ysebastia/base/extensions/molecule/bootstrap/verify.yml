@@ -1,0 +1,73 @@
+---
+# bootstrap includes the base roles with their defaults: only the roles enabled
+# by default (firewalld, chrony, vim, postfix_agent, profile, cron, commands,
+# logwatch...) change the host.
+- name: Verify
+  hosts: all
+  gather_facts: true
+  vars:
+    verify_bootstrap_redhat: "{{ ansible_facts.os_family == 'RedHat' }}"
+  tasks:
+    - name: Gather the installed packages
+      ansible.builtin.package_facts:
+
+    # As an unprivileged user, systemctl looks for the user bus and lists nothing
+    - name: Gather the services
+      become: true
+      ansible.builtin.service_facts:
+
+    - name: Check the packages and services of the base roles
+      ansible.builtin.assert:
+        that:
+          - verify_bootstrap_packages | difference(ansible_facts.packages.keys() | list) | length == 0
+          - ansible_facts.services['firewalld.service'].state == 'running'
+          - ansible_facts.services['firewalld.service'].status == 'enabled'
+          # chronyd does not run in a container (no CAP_SYS_TIME): only check it is enabled
+          - ansible_facts.services[verify_bootstrap_chrony_unit].status == 'enabled'
+          - ansible_facts.services['postfix.service'].state == 'running'
+        quiet: true
+      vars:
+        verify_bootstrap_chrony_unit: "{{ 'chronyd.service' if verify_bootstrap_redhat else 'chrony.service' }}"
+        verify_bootstrap_packages: >-
+          {{ ['firewalld', 'chrony', 'postfix', 'logwatch', 'rsyslog', 'e2fsprogs']
+          + (['vim-enhanced', 'cronie'] if verify_bootstrap_redhat else ['vim', 'cron', 'mailutils']) }}
+
+    - name: Stat the files deployed by the base roles
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/profile.d/colorshell.sh
+        - /etc/profile.d/ll.sh
+        - /etc/profile.d/vim.sh
+        - /etc/profile.d/commands.sh
+        - /etc/rsyslog.d/commands.conf
+        - /etc/logrotate.d/commands
+        - /var/log/commands.log
+        - /etc/logwatch/conf/logwatch.conf
+        - /etc/logwatch/scripts/services/commands
+      register: verify_bootstrap_files
+
+    - name: Read chrony.conf
+      ansible.builtin.slurp:
+        src: "{{ '/etc/chrony.conf' if verify_bootstrap_redhat else '/etc/chrony/chrony.conf' }}"
+      register: verify_bootstrap_chrony
+
+    - name: Read vimrc
+      ansible.builtin.slurp:
+        src: "{{ '/etc/vimrc' if verify_bootstrap_redhat else '/etc/vim/vimrc' }}"
+      register: verify_bootstrap_vimrc
+
+    - name: Read inet_interfaces of Postfix
+      ansible.builtin.command: postconf -h inet_interfaces
+      register: verify_bootstrap_postfix
+      changed_when: false
+
+    - name: Check the configuration written by the base roles
+      ansible.builtin.assert:
+        that:
+          - verify_bootstrap_files.results | rejectattr('stat.exists') | list | length == 0
+          - "'pool pool.ntp.org iburst' in (verify_bootstrap_chrony.content | b64decode).splitlines()"
+          - "'set mouse=' in (verify_bootstrap_vimrc.content | b64decode).splitlines()"
+          - "'set ttymouse=' in (verify_bootstrap_vimrc.content | b64decode).splitlines()"
+          - verify_bootstrap_postfix.stdout == 'loopback-only'
+        quiet: true

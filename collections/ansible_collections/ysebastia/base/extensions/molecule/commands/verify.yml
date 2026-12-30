@@ -1,0 +1,70 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather the package facts
+      ansible.builtin.package_facts:
+    - name: Rsyslog and e2fsprogs are installed
+      ansible.builtin.assert:
+        that:
+          - "'rsyslog' in ansible_facts.packages"
+          - "'e2fsprogs' in ansible_facts.packages"
+        quiet: true
+    - name: Stat the commands log file
+      ansible.builtin.stat:
+        path: /var/log/commands.log
+      register: verify_commands_log
+    - name: The commands log file exists, owned by root
+      ansible.builtin.assert:
+        that:
+          - verify_commands_log.stat.isreg
+          - verify_commands_log.stat.pw_name == 'root'
+        quiet: true
+    - name: Stat the configuration files
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+      loop:
+        - {path: /etc/logrotate.d/commands, mode: "0644"}
+        - {path: /etc/profile.d/commands.sh, mode: "0644"}
+        - {path: /etc/rsyslog.d/commands.conf, mode: "0644"}
+        - {path: /etc/logwatch/conf/logfiles/commands.conf, mode: "0644"}
+        - {path: /etc/logwatch/conf/services/commands.conf, mode: "0644"}
+        - {path: /etc/logwatch/scripts/services/commands, mode: "0755"}
+      loop_control:
+        label: "{{ item.path }}"
+      register: verify_commands_files
+    - name: The configuration files exist, owned by root, with the expected mode
+      ansible.builtin.assert:
+        that:
+          - item.stat.isreg
+          - item.stat.pw_name == 'root'
+          - item.stat.gr_name == 'root'
+          - item.stat.mode == item.item.mode
+        quiet: true
+      loop: "{{ verify_commands_files.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+    - name: Read the rsyslog rule and the shell hook
+      ansible.builtin.command: >-
+        grep -h -e '^local6\.\* /var/log/commands.log' -e '^export PROMPT_COMMAND=.*logger -p local6.debug'
+        /etc/rsyslog.d/commands.conf /etc/profile.d/commands.sh
+      register: verify_commands_rules
+      changed_when: false
+      failed_when: false
+    - name: Shell commands are sent to local6 and written to commands.log
+      ansible.builtin.assert:
+        that:
+          - verify_commands_rules.stdout_lines | length == 2
+        quiet: true
+    - name: Read the rsyslog unit
+      become: true
+      ansible.builtin.systemd_service:
+        name: rsyslog.service
+      register: verify_rsyslog_unit
+    - name: Rsyslog is running and enabled at boot
+      ansible.builtin.assert:
+        that:
+          - verify_rsyslog_unit.status.ActiveState == 'active'
+          - verify_rsyslog_unit.status.UnitFileState == 'enabled'
+        quiet: true

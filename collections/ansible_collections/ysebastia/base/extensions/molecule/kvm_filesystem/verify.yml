@@ -1,0 +1,14 @@
+---
+# No filesystem_host_device nor filesystem_host_lvm in converge.yml: in a
+# container the role only installs parted (no disk to partition).
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+    - name: Parted is installed
+      ansible.builtin.assert:
+        that:
+          - "'parted' in ansible_facts.packages"
+        quiet: true

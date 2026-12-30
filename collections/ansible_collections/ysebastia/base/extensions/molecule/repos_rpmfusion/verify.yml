@@ -1,0 +1,55 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Check the RPM Fusion repositories
+      when: ansible_facts.os_family == 'RedHat'
+      block:
+        - name: Gather the installed packages
+          ansible.builtin.package_facts:
+
+        - name: Stat the RPM Fusion signing keys
+          ansible.builtin.stat:
+            path: "/etc/pki/rpm-gpg/RPM-GPG-KEY-rpmfusion-{{ item }}-el-{{ ansible_facts.distribution_major_version }}"
+          loop:
+            - free
+            - nonfree
+          register: verify_rpmfusion_key_files
+
+        - name: Read the fingerprints of the RPM Fusion signing keys
+          ansible.builtin.command: gpg --show-keys --with-colons {{ item.stat.path }}
+          loop: "{{ verify_rpmfusion_key_files.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+          register: verify_rpmfusion_key_colons
+          changed_when: false
+          when: item.stat.exists
+
+        - name: List the enabled repositories
+          ansible.builtin.command: dnf -q repolist --enabled
+          register: verify_rpmfusion_repolist
+          changed_when: false
+
+        - name: Check the release packages, the imported keys and the enabled repositories
+          ansible.builtin.assert:
+            that:
+              - "'rpmfusion-free-release' in ansible_facts.packages"
+              - "'rpmfusion-nonfree-release' in ansible_facts.packages"
+              - verify_rpmfusion_key_files.results | selectattr('stat.exists') | list | length == 2
+              # Imported keys are gpg-pubkey packages whose version ends the key fingerprint
+              - verify_rpmfusion_imported | length == 2
+              - verify_rpmfusion_repolist.stdout_lines | select('match', '^rpmfusion-free-updates ') | list | length == 1
+              - verify_rpmfusion_repolist.stdout_lines | select('match', '^rpmfusion-nonfree-updates ') | list | length == 1
+            quiet: true
+          vars:
+            # Primary key fingerprints (first fpr record of each key file)
+            verify_rpmfusion_fingerprints: >-
+              {{ verify_rpmfusion_key_colons.results | selectattr('stdout_lines', 'defined')
+              | map(attribute='stdout_lines') | map('select', 'match', '^fpr:') | map('first')
+              | map('split', ':') | map(attribute=9) | map('lower') | unique | list }}
+            # Short key ids, searched in the gpg-pubkey versions (key id or full fingerprint)
+            verify_rpmfusion_imported: >-
+              {{ verify_rpmfusion_fingerprints | map('regex_search', '.{8}$')
+              | select('in', ansible_facts.packages['gpg-pubkey'] | default([]) | map(attribute='version') | join(' '))
+              | list }}

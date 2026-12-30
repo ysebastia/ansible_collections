@@ -1,0 +1,65 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Check the RPM repository
+      when: ansible_facts.os_family == 'RedHat'
+      block:
+        - name: Read the repository file
+          ansible.builtin.slurp:
+            src: /etc/yum.repos.d/hashicorp.repo
+          register: verify_hashicorp_repo
+
+        - name: Check the repository definition
+          ansible.builtin.assert:
+            that:
+              - "'baseurl = https://rpm.releases.hashicorp.com/RHEL/$releasever/$basearch/stable' in verify_hashicorp_content"
+              - "'gpgcheck = 1' in verify_hashicorp_content"
+              - "'gpgkey = https://rpm.releases.hashicorp.com/gpg' in verify_hashicorp_content"
+              - "'priority = 1' in verify_hashicorp_content"
+            quiet: true
+          vars:
+            verify_hashicorp_content: "{{ verify_hashicorp_repo.content | b64decode }}"
+
+        - name: Query terraform in the repository
+          ansible.builtin.command: dnf -q repoquery --repo hashicorp terraform
+          register: verify_hashicorp_query
+          changed_when: false
+
+        - name: Check that the repository serves terraform
+          ansible.builtin.assert:
+            that:
+              - verify_hashicorp_query.stdout | length > 0
+            quiet: true
+
+    - name: Check the APT repository
+      when: ansible_facts.os_family == 'Debian'
+      block:
+        - name: Read the repository file
+          ansible.builtin.slurp:
+            src: /etc/apt/sources.list.d/hashicorp.sources
+          register: verify_hashicorp_sources
+
+        - name: Find the signing key downloaded by deb822_repository
+          ansible.builtin.find:
+            paths: /etc/apt/keyrings
+            patterns: hashicorp.*
+          register: verify_hashicorp_keys
+
+        - name: Stat the legacy one-line repository file
+          ansible.builtin.stat:
+            path: /etc/apt/sources.list.d/hashicorp.list
+          register: verify_hashicorp_legacy
+
+        - name: Check the repository and its signing key
+          ansible.builtin.assert:
+            that:
+              - "'URIs: https://apt.releases.hashicorp.com' in verify_hashicorp_content"
+              - "('Suites: ' ~ ansible_facts.distribution_release) in verify_hashicorp_content"
+              - verify_hashicorp_keys.files | length == 1
+              - "('Signed-By: ' ~ verify_hashicorp_keys.files[0].path) in verify_hashicorp_content"
+              - not verify_hashicorp_legacy.stat.exists
+            quiet: true
+          vars:
+            verify_hashicorp_content: "{{ verify_hashicorp_sources.content | b64decode }}"

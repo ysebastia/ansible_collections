@@ -1,0 +1,45 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  vars:
+    verify_chrony_configfile: "{{ '/etc/chrony/chrony.conf' if ansible_facts.os_family == 'Debian' else '/etc/chrony.conf' }}"
+    verify_chrony_unit: "{{ 'chrony.service' if ansible_facts.os_family == 'Debian' else 'chronyd.service' }}"
+  tasks:
+    - name: Gather the package facts
+      ansible.builtin.package_facts:
+    - name: Chrony is installed
+      ansible.builtin.assert:
+        that:
+          - "'chrony' in ansible_facts.packages"
+        quiet: true
+    - name: Stat the chrony configuration
+      ansible.builtin.stat:
+        path: "{{ verify_chrony_configfile }}"
+      register: verify_chrony_conf_stat
+    - name: Read the chrony configuration
+      ansible.builtin.slurp:
+        src: "{{ verify_chrony_configfile }}"
+      register: verify_chrony_conf
+    - name: The chrony configuration comes from the role template
+      ansible.builtin.assert:
+        that:
+          - verify_chrony_conf_stat.stat.pw_name == 'root'
+          - verify_chrony_conf_stat.stat.gr_name == 'root'
+          - verify_chrony_conf_stat.stat.mode == '0644'
+          - verify_chrony_lines == ['pool pool.ntp.org iburst', 'driftfile /var/lib/chrony/drift', 'makestep 1.0 3', 'rtcsync', 'logdir /var/log/chrony']
+        quiet: true
+      vars:
+        verify_chrony_lines: "{{ verify_chrony_conf.content | b64decode | split('\n') | select | list }}"
+    # chronyd does not start in the containers (ConditionCapability=CAP_SYS_TIME):
+    # only the boot activation is checked.
+    - name: Read the chronyd unit
+      become: true
+      ansible.builtin.systemd_service:
+        name: "{{ verify_chrony_unit }}"
+      register: verify_chrony_unit_status
+    - name: Chronyd is enabled at boot
+      ansible.builtin.assert:
+        that:
+          - verify_chrony_unit_status.status.UnitFileState == 'enabled'
+        quiet: true

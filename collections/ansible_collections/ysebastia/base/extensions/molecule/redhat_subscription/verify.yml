@@ -1,0 +1,20 @@
+---
+# converge.yml keeps the role defaults: enable_repositories_redhat_subscription
+# is false and no credentials are given, so the role must leave the host alone.
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Check that the host was not registered
+      when: ansible_facts.distribution == 'RedHat'
+      block:
+        - name: Stat the consumer certificate written by a registration
+          ansible.builtin.stat:
+            path: /etc/pki/consumer/cert.pem
+          register: verify_redhat_consumer
+
+        - name: Check that no consumer certificate exists
+          ansible.builtin.assert:
+            that:
+              - not verify_redhat_consumer.stat.exists
+            quiet: true

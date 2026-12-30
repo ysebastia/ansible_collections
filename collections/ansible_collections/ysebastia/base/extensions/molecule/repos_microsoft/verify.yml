@@ -1,0 +1,66 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  vars:
+    verify_microsoft_fingerprint: BC528686B50D79E339D3721CEB3E94ADBE1229CF
+  tasks:
+    - name: Gather the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check that Visual Studio Code is installed from the repository
+      ansible.builtin.assert:
+        that:
+          - "'code' in ansible_facts.packages"
+        quiet: true
+
+    - name: Check the RPM repository
+      when: ansible_facts.os_family == 'RedHat'
+      block:
+        - name: Read the repository file
+          ansible.builtin.slurp:
+            src: /etc/yum.repos.d/vscode.repo
+          register: verify_microsoft_repo
+
+        - name: Check the repository and its signing key
+          ansible.builtin.assert:
+            that:
+              - "'[code]' in verify_microsoft_content"
+              - "'baseurl = https://packages.microsoft.com/yumrepos/vscode' in verify_microsoft_content"
+              - "'gpgcheck = 1' in verify_microsoft_content"
+              - "'gpgkey = https://packages.microsoft.com/keys/microsoft.asc' in verify_microsoft_content"
+              # Imported keys are gpg-pubkey packages whose version ends the key fingerprint
+              - >-
+                ansible_facts.packages['gpg-pubkey'] | default([]) | map(attribute='version')
+                | select('match', '^[0-9a-f]{8,}$') | select('in', verify_microsoft_fingerprint | lower)
+                | list | length == 1
+            quiet: true
+          vars:
+            verify_microsoft_content: "{{ verify_microsoft_repo.content | b64decode }}"
+
+    - name: Check the APT repository
+      when: ansible_facts.os_family == 'Debian'
+      block:
+        - name: Read the repository file
+          ansible.builtin.slurp:
+            src: /etc/apt/sources.list.d/vscode.sources
+          register: verify_microsoft_sources
+
+        - name: Read the installed signing key fingerprint
+          ansible.builtin.command: gpg --show-keys --with-colons /etc/apt/keyrings/microsoft.asc
+          register: verify_microsoft_key
+          changed_when: false
+
+        - name: Check the repository and its signing key
+          ansible.builtin.assert:
+            that:
+              - "'URIs: https://packages.microsoft.com/repos/code' in verify_microsoft_content"
+              - "'Suites: stable' in verify_microsoft_content"
+              - "'Architectures: amd64' in verify_microsoft_content"
+              - "'Signed-By: /etc/apt/keyrings/microsoft.asc' in verify_microsoft_content"
+              - >-
+                verify_microsoft_key.stdout_lines | select('match', '^fpr:') | map('split', ':')
+                | map(attribute=9) | unique | list == [verify_microsoft_fingerprint]
+            quiet: true
+          vars:
+            verify_microsoft_content: "{{ verify_microsoft_sources.content | b64decode }}"

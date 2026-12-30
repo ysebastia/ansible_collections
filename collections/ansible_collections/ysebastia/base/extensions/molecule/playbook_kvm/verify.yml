@@ -1,0 +1,81 @@
+---
+# kvm playbook: kvm_filesystem (parted only, no disk in a container),
+# kvm_libvirt, kvm_images (empty list), kvm_scripts, kvm_manager (enabled by
+# converge.yml) and kvm_group (ansible_user is set by the molecule inventory).
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: "Verify kvm_libvirt"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.kvm_libvirt"
+      vars:
+        ansible_action: verify
+        enable_kvm_libvirt: true
+
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+    - name: Parted (kvm_filesystem) and virt-manager (kvm_manager, EL < 10 and Debian) are installed
+      vars:
+        verify_kvm_packages: >-
+          {{ ['parted']
+             + (['virt-manager'] if ansible_facts.os_family == 'Debian' or ansible_facts.distribution_major_version | int < 10
+                else ['flatpak']) }}
+      ansible.builtin.assert:
+        that:
+          - verify_kvm_packages | difference(ansible_facts.packages.keys() | list) | length == 0
+        fail_msg: "Missing packages: {{ verify_kvm_packages | difference(ansible_facts.packages.keys() | list) }}"
+        quiet: true
+    - name: List the system flatpak remotes (EL >= 10)
+      ansible.builtin.command: flatpak remotes --system --columns=name
+      register: verify_flatpak_remotes
+      changed_when: false
+      when:
+        - ansible_facts.os_family == "RedHat"
+        - ansible_facts.distribution_major_version | int >= 10
+    - name: The Flathub remote is configured (EL >= 10)
+      ansible.builtin.assert:
+        that:
+          - "'flathub' in verify_flatpak_remotes.stdout_lines | map('trim')"
+        quiet: true
+      when: verify_flatpak_remotes is not skipped
+
+    - name: Stat the KVM scripts
+      ansible.builtin.stat:
+        path: "/usr/local/sbin/{{ item }}"
+      loop:
+        - vm-backup.bash
+        - vm-restore.bash
+        - vm-teleporte.bash
+      register: verify_kvm_scripts
+    - name: KVM scripts are deployed (root:root, 0750)
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.pw_name == 'root'
+          - item.stat.gr_name == 'root'
+          - item.stat.mode == '0750'
+        fail_msg: "{{ item.item }}: missing or wrong owner/mode"
+        quiet: true
+      loop: "{{ verify_kvm_scripts.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read the kvm and libvirt groups
+      ansible.builtin.getent:
+        database: group
+        key: "{{ item }}"
+      loop:
+        - kvm
+        - libvirt
+      register: verify_kvm_groups
+    - name: The connection user is a member of the kvm and libvirt groups
+      ansible.builtin.assert:
+        that:
+          # getent group: [password, gid, members]
+          - ansible_user in (item.ansible_facts.getent_group[item.item][2] | split(','))
+        fail_msg: "{{ ansible_user }} is not a member of {{ item.item }}"
+        quiet: true
+      loop: "{{ verify_kvm_groups.results }}"
+      loop_control:
+        label: "{{ item.item }}"

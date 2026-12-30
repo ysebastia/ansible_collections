@@ -1,0 +1,64 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  vars:
+    verify_anthropic_fingerprint: 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+  tasks:
+    - name: Gather the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check that Claude Code is installed from the repository
+      ansible.builtin.assert:
+        that:
+          - "'claude-code' in ansible_facts.packages"
+        quiet: true
+
+    - name: Check the RPM repository
+      when: ansible_facts.os_family == 'RedHat'
+      block:
+        - name: Read the repository file
+          ansible.builtin.slurp:
+            src: /etc/yum.repos.d/anthropic.repo
+          register: verify_anthropic_repo
+
+        - name: Check the repository and its signing key
+          ansible.builtin.assert:
+            that:
+              - "'baseurl = https://downloads.claude.ai/claude-code/rpm/stable' in verify_anthropic_content"
+              - "'gpgcheck = 1' in verify_anthropic_content"
+              - "'gpgkey = https://downloads.claude.ai/keys/claude-code.asc' in verify_anthropic_content"
+              # Imported keys are gpg-pubkey packages whose version ends the key fingerprint
+              - >-
+                ansible_facts.packages['gpg-pubkey'] | default([]) | map(attribute='version')
+                | select('match', '^[0-9a-f]{8,}$') | select('in', verify_anthropic_fingerprint | lower)
+                | list | length == 1
+            quiet: true
+          vars:
+            verify_anthropic_content: "{{ verify_anthropic_repo.content | b64decode }}"
+
+    - name: Check the APT repository
+      when: ansible_facts.os_family == 'Debian'
+      block:
+        - name: Read the repository file
+          ansible.builtin.slurp:
+            src: /etc/apt/sources.list.d/anthropic.sources
+          register: verify_anthropic_sources
+
+        - name: Read the installed signing key fingerprint
+          ansible.builtin.command: gpg --show-keys --with-colons /etc/apt/keyrings/anthropic.asc
+          register: verify_anthropic_key
+          changed_when: false
+
+        - name: Check the repository and its signing key
+          ansible.builtin.assert:
+            that:
+              - "'URIs: https://downloads.claude.ai/claude-code/apt/stable' in verify_anthropic_content"
+              - "'Suites: stable' in verify_anthropic_content"
+              - "'Signed-By: /etc/apt/keyrings/anthropic.asc' in verify_anthropic_content"
+              - >-
+                verify_anthropic_key.stdout_lines | select('match', '^fpr:') | map('split', ':')
+                | map(attribute=9) | unique | list == [verify_anthropic_fingerprint]
+            quiet: true
+          vars:
+            verify_anthropic_content: "{{ verify_anthropic_sources.content | b64decode }}"

@@ -1,0 +1,14 @@
+---
+# converge.yml does not set enable_base_qemu_guest_agent (default: false):
+# the scenario checks that the disabled role leaves the instance untouched.
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Gather the package facts
+      ansible.builtin.package_facts:
+    - name: The disabled role installs nothing
+      ansible.builtin.assert:
+        that:
+          - "'qemu-guest-agent' not in ansible_facts.packages"
+        quiet: true

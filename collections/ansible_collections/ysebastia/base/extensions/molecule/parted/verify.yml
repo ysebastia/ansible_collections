@@ -1,0 +1,21 @@
+---
+# converge.yml defines no filesystem list: the role must be a no-op (parted
+# not installed, nothing mounted on /mnt, no fstab entry).
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+    - name: Read /etc/fstab
+      ansible.builtin.slurp:
+        src: /etc/fstab
+      register: verify_parted_fstab
+      failed_when: false
+    - name: The role did nothing without a filesystem list
+      ansible.builtin.assert:
+        that:
+          - "'parted' not in ansible_facts.packages"
+          - ansible_facts.mounts | selectattr('mount', 'equalto', '/mnt') | list | length == 0
+          - (verify_parted_fstab.content | default('') | b64decode) is not search('\s/mnt\s')
+        quiet: true

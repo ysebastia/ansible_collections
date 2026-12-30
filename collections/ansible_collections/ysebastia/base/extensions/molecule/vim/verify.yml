@@ -1,0 +1,40 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  vars:
+    verify_vim_vimrc: "{{ '/etc/vim/vimrc' if ansible_facts.os_family == 'Debian' else '/etc/vimrc' }}"
+  tasks:
+    - name: Gather the package facts
+      ansible.builtin.package_facts:
+    - name: The vim package of the distribution is installed
+      ansible.builtin.assert:
+        that:
+          - ('vim' if ansible_facts.os_family == 'Debian' else 'vim-enhanced') in ansible_facts.packages
+        quiet: true
+    - name: Stat the vi alias script
+      ansible.builtin.stat:
+        path: /etc/profile.d/vim.sh
+      register: verify_vim_alias_file
+    - name: Read the vi alias defined by a login shell
+      ansible.builtin.command: bash -lc 'alias vi'
+      register: verify_vim_alias
+      changed_when: false
+      failed_when: false
+    - name: Vi is an alias of vim
+      ansible.builtin.assert:
+        that:
+          - verify_vim_alias_file.stat.isreg
+          - verify_vim_alias_file.stat.mode == '0644'
+          - verify_vim_alias.stdout == "alias vi='vim'"
+        quiet: true
+    - name: Read the mouse settings of the system vimrc
+      ansible.builtin.command: grep -E '^set (tty)?mouse=' {{ verify_vim_vimrc }}
+      register: verify_vim_mouse
+      changed_when: false
+      failed_when: false
+    - name: The mouse is disabled in the system vimrc
+      ansible.builtin.assert:
+        that:
+          - verify_vim_mouse.stdout_lines | sort == ['set mouse=', 'set ttymouse=']
+        quiet: true

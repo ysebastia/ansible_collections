@@ -1,0 +1,18 @@
+---
+# kvm_images_url and kvm_images_to_delete are empty (role defaults): the role
+# must not download anything nor create the images directory.
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Look for files in the images directory
+      ansible.builtin.find:
+        paths: /var/lib/libvirt/images
+        file_type: any
+        hidden: true
+      register: verify_kvm_images_files
+    - name: Nothing was downloaded
+      ansible.builtin.assert:
+        that:
+          - verify_kvm_images_files.matched == 0
+        quiet: true

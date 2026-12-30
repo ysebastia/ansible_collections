@@ -1,0 +1,110 @@
+---
+# Roles enabled by default in the bootstrap playbook: firewalld, chrony, vim,
+# postfix_agent, profile, tuned, openssh, logwatch, cron, commands (the others
+# are disabled by default or have nothing to do without inventory variables).
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: "Verify tuned"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.tuned"
+      vars:
+        ansible_action: verify
+    - name: "Verify openssh"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.openssh"
+      vars:
+        ansible_action: verify
+    - name: "Verify logwatch"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.logwatch"
+      vars:
+        ansible_action: verify
+
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+    - name: Base packages are installed
+      vars:
+        verify_bootstrap_packages: >-
+          {{ ['firewalld', 'chrony', 'postfix', 'rsyslog', 'e2fsprogs', 'tuned', 'logwatch']
+             + (['vim', 'cron', 'mailutils'] if ansible_facts.os_family == 'Debian' else ['vim-enhanced', 'cronie']) }}
+      ansible.builtin.assert:
+        that:
+          - verify_bootstrap_packages | difference(ansible_facts.packages.keys() | list) | length == 0
+        fail_msg: "Missing packages: {{ verify_bootstrap_packages | difference(ansible_facts.packages.keys() | list) }}"
+        quiet: true
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+    - name: Firewalld and tuned are running
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services[item].state == 'running'
+        fail_msg: "{{ item }} is not running"
+        quiet: true
+      loop:
+        - firewalld.service
+        - tuned.service
+    # chronyd.service has ConditionCapability=CAP_SYS_TIME, not granted to the
+    # molecule containers: systemd skips its start, only enablement is checked.
+    - name: Chrony is enabled at boot
+      vars:
+        verify_chrony_unit: "{{ 'chrony.service' if ansible_facts.os_family == 'Debian' else 'chronyd.service' }}"
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services[verify_chrony_unit].status == 'enabled'
+        fail_msg: "{{ verify_chrony_unit }} is not enabled"
+        quiet: true
+
+    - name: Read the managed configuration files
+      become: true
+      ansible.builtin.slurp:
+        src: "{{ item }}"
+      loop:
+        - "{{ '/etc/chrony/chrony.conf' if ansible_facts.os_family == 'Debian' else '/etc/chrony.conf' }}"
+        - "{{ '/etc/vim/vimrc' if ansible_facts.os_family == 'Debian' else '/etc/vimrc' }}"
+        - /etc/postfix/main.cf
+      register: verify_bootstrap_conf
+    - name: Chrony, vim and postfix are configured
+      vars:
+        verify_chrony: "{{ verify_bootstrap_conf.results[0].content | b64decode }}"
+        verify_vimrc: "{{ verify_bootstrap_conf.results[1].content | b64decode }}"
+        verify_postfix: "{{ verify_bootstrap_conf.results[2].content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - verify_chrony is search('(?m)^pool pool\.ntp\.org iburst$')
+          - verify_vimrc is search('(?m)^set mouse=$')
+          - verify_vimrc is search('(?m)^set ttymouse=$')
+          - verify_postfix is search('(?m)^inet_interfaces = loopback-only$')
+          - verify_postfix is search('(?m)^myhostname = ' ~ (ansible_facts.fqdn | regex_escape) ~ '$')
+        quiet: true
+
+    - name: Stat the deployed files
+      ansible.builtin.stat:
+        path: "{{ item.path }}"
+      loop:
+        - {path: /etc/profile.d/vim.sh, mode: "0644"}
+        - {path: /etc/profile.d/colorshell.sh, mode: "0644"}
+        - {path: /etc/profile.d/ll.sh, mode: "0644"}
+        - {path: /etc/profile.d/commands.sh, mode: "0644"}
+        - {path: /etc/logrotate.d/commands, mode: "0644"}
+        - {path: /etc/rsyslog.d/commands.conf, mode: "0644"}
+        - {path: /var/log/commands.log, mode: "0644"}
+        - {path: /etc/logwatch/conf/logfiles/commands.conf, mode: "0644"}
+        - {path: /etc/logwatch/conf/services/commands.conf, mode: "0644"}
+        - {path: /etc/logwatch/scripts/services/commands, mode: "0755"}
+      loop_control:
+        label: "{{ item.path }}"
+      register: verify_bootstrap_files
+    - name: Files are present, owned by root with the expected mode
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.pw_name == 'root'
+          - item.stat.mode == item.item.mode
+        fail_msg: "{{ item.item.path }}: missing, not owned by root or mode not {{ item.item.mode }}"
+        quiet: true
+      loop: "{{ verify_bootstrap_files.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"

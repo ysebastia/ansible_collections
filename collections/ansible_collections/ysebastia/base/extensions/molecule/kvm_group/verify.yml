@@ -1,0 +1,23 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Read the kvm and libvirt groups
+      ansible.builtin.getent:
+        database: group
+        key: "{{ item }}"
+      loop:
+        - kvm
+        - libvirt
+      register: verify_kvm_groups
+    - name: The connection user is a member of the kvm and libvirt groups
+      ansible.builtin.assert:
+        that:
+          # getent group: [password, gid, members]
+          - ansible_facts.user_id in (item.ansible_facts.getent_group[item.item][2] | split(','))
+        fail_msg: "{{ ansible_facts.user_id }} is not a member of {{ item.item }}"
+        quiet: true
+      loop: "{{ verify_kvm_groups.results }}"
+      loop_control:
+        label: "{{ item.item }}"

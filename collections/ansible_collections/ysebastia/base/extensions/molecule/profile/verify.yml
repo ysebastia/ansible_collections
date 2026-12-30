@@ -1,0 +1,45 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Stat the profile scripts
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/profile.d/colorshell.sh
+        - /etc/profile.d/ll.sh
+      register: verify_profile_files
+    - name: The profile scripts exist, owned by root, mode 0644
+      ansible.builtin.assert:
+        that:
+          - item.stat.isreg
+          - item.stat.pw_name == 'root'
+          - item.stat.gr_name == 'root'
+          - item.stat.mode == '0644'
+        quiet: true
+      loop: "{{ verify_profile_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+    - name: Read the ll alias and the alias defined by a login shell
+      ansible.builtin.command: bash -lc 'alias ll'
+      register: verify_profile_alias
+      changed_when: false
+      failed_when: false
+    - name: A login shell defines the ll alias
+      ansible.builtin.assert:
+        that:
+          - verify_profile_alias.stdout == "alias ll='ls -lisah'"
+        quiet: true
+    - name: Read the prompt defined by a login shell
+      ansible.builtin.command: bash -lc 'echo "$PS1"'
+      register: verify_profile_ps1
+      changed_when: false
+    - name: A login shell gets the coloured prompt (green for a user)
+      ansible.builtin.assert:
+        that:
+          - verify_profile_ps1.stdout == verify_profile_ps1_expected
+        quiet: true
+      vars:
+        # Kept out of the Jinja expression, where \u would be read as a unicode escape
+        verify_profile_ps1_expected: '\[\033[1;32m\]\u@\h \W\$\[\033[0m\] '

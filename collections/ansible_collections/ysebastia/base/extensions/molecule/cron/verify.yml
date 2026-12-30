@@ -1,0 +1,12 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Gather the package facts
+      ansible.builtin.package_facts:
+    - name: The cron package of the distribution is installed
+      ansible.builtin.assert:
+        that:
+          - ('cron' if ansible_facts.os_family == 'Debian' else 'cronie') in ansible_facts.packages
+        quiet: true

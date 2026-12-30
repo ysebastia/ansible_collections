@@ -1,0 +1,49 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read the passwd entry of the account
+      ansible.builtin.getent:
+        database: passwd
+        key: molecule-agent
+    - name: The account has the expected comment, home and shell
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.getent_passwd['molecule-agent'][3] == 'Molecule agent'
+          - ansible_facts.getent_passwd['molecule-agent'][4] == '/home/molecule-agent'
+          - ansible_facts.getent_passwd['molecule-agent'][5] == '/bin/bash'
+        quiet: true
+    - name: Stat the home directory
+      ansible.builtin.stat:
+        path: /home/molecule-agent
+      register: verify_users_home
+    - name: The home directory is owned by the account, mode 0700
+      ansible.builtin.assert:
+        that:
+          - verify_users_home.stat.isdir
+          - verify_users_home.stat.pw_name == 'molecule-agent'
+          - verify_users_home.stat.mode == '0700'
+        quiet: true
+    - name: Read the authorized_keys of the account
+      become: true
+      ansible.builtin.slurp:
+        src: /home/molecule-agent/.ssh/authorized_keys
+      register: verify_users_authorized_keys
+    - name: Only the declared key is authorized
+      ansible.builtin.assert:
+        that:
+          - verify_users_keys == ['ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKpIxshD05sZ8Z90x11+fJmw59igSpVAMtYzncFFGbb3 molecule']
+        quiet: true
+      vars:
+        verify_users_keys: "{{ verify_users_authorized_keys.content | b64decode | split('\n') | select | list }}"
+    - name: Read the active pam_wheel lines of /etc/pam.d/su
+      ansible.builtin.command: grep -E '^auth\s+required\s+pam_wheel\.so' /etc/pam.d/su
+      register: verify_users_pam_wheel
+      changed_when: false
+      failed_when: false
+    - name: Access to su is restricted to the root group
+      ansible.builtin.assert:
+        that:
+          - verify_users_pam_wheel.stdout_lines == ['auth       required   pam_wheel.so group=root']
+        quiet: true

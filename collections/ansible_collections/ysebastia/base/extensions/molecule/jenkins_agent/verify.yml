@@ -1,0 +1,49 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Gather the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Read the jenkins account
+      ansible.builtin.getent:
+        database: passwd
+        key: jenkins
+
+    - name: Stat the files managed by the role
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /home/jenkins
+        - /etc/sudoers.d/jenkins
+        - /tmp/jenkins
+      register: verify_jenkins_stat
+
+    - name: Read the sudo rule
+      become: true
+      ansible.builtin.slurp:
+        src: /etc/sudoers.d/jenkins
+      register: verify_jenkins_sudoers
+
+    - name: Check the Jenkins agent
+      ansible.builtin.assert:
+        that:
+          - verify_jenkins_packages | difference(ansible_facts.packages.keys() | list) | length == 0
+          # getent passwd fields: password, uid, gid, gecos, home, shell
+          - ansible_facts.getent_passwd.jenkins[4] == '/home/jenkins'
+          - ansible_facts.getent_passwd.jenkins[5] == '/bin/bash'
+          - verify_jenkins_stat.results[0].stat.isdir
+          - verify_jenkins_stat.results[0].stat.mode == '0700'
+          - verify_jenkins_stat.results[0].stat.pw_name == 'jenkins'
+          - verify_jenkins_stat.results[0].stat.gr_name == 'jenkins'
+          - verify_jenkins_stat.results[1].stat.mode == '0440'
+          - "'jenkins ALL=(ALL) NOPASSWD:ALL' in (verify_jenkins_sudoers.content | b64decode)"
+          - verify_jenkins_stat.results[2].stat.isdir
+          - verify_jenkins_stat.results[2].stat.mode == '1777'
+        quiet: true
+      vars:
+        verify_jenkins_packages: >-
+          {{ ['ant', 'git', 'make', 'pipx', 'wget']
+          + (['java-21-openjdk-headless'] if ansible_facts.os_family == 'RedHat'
+          else ['openjdk-21-jre-headless', 'python3-venv', 'ca-certificates-java']) }}

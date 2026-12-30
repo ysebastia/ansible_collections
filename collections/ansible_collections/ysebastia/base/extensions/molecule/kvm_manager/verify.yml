@@ -1,0 +1,30 @@
+---
+# EL < 10 and Debian: virt-manager package. EL >= 10: flatpak and the Flathub
+# remote (the Flathub application itself is tagged molecule-notest).
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+    - name: Virt-manager is installed from the distribution
+      ansible.builtin.assert:
+        that:
+          - "'virt-manager' in ansible_facts.packages"
+        quiet: true
+      when: ansible_facts.os_family == "Debian" or ansible_facts.distribution_major_version | int < 10
+    - name: Check the Flathub setup (EL >= 10)
+      when:
+        - ansible_facts.os_family == "RedHat"
+        - ansible_facts.distribution_major_version | int >= 10
+      block:
+        - name: List the system flatpak remotes
+          ansible.builtin.command: flatpak remotes --system --columns=name
+          register: verify_flatpak_remotes
+          changed_when: false
+        - name: Flatpak is installed and the Flathub remote is configured
+          ansible.builtin.assert:
+            that:
+              - "'flatpak' in ansible_facts.packages"
+              - "'flathub' in verify_flatpak_remotes.stdout_lines | map('trim')"
+            quiet: true

@@ -1,0 +1,22 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Check the CodeReady Builder repository
+      # The role only manages RHEL (the repository comes with the subscription)
+      when: ansible_facts.distribution == 'RedHat'
+      block:
+        - name: List the enabled repositories
+          ansible.builtin.command: dnf -q repolist --enabled
+          register: verify_codeready_repolist
+          changed_when: false
+
+        - name: Check that CodeReady Builder is enabled
+          ansible.builtin.assert:
+            that:
+              - >-
+                verify_codeready_repolist.stdout_lines
+                | select('match', '^codeready-builder-for-rhel-' ~ ansible_facts.distribution_major_version ~ '-x86_64-rpms ')
+                | list | length == 1
+            quiet: true
