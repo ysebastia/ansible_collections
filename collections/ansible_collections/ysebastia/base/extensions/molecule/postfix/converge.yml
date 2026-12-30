@@ -9,3 +9,7 @@
         enable_service_postfix: true
         enable_service_postfix_ldap: true
         postfix_dependencies: true
+        postfix_ldap_server_host: "ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi"
+        postfix_ldap_proxy: true
+        postfix_ldap_bind_dn: cn=mail,ou=services,dc=example,dc=org
+        postfix_ldap_bind_pw: molecule-secret

@@ -1,0 +1,33 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: The LDAP table is only configured on Debian
+      ansible.builtin.meta: end_host
+      when: ansible_facts.os_family != 'Debian'
+
+    - name: Read virtual_mailbox_maps
+      ansible.builtin.command: postconf -h virtual_mailbox_maps
+      register: postfix_verify_maps
+      changed_when: false
+
+    - name: Stat the LDAP table
+      ansible.builtin.stat:
+        path: /etc/postfix/LdapAccounts
+      register: postfix_verify_table
+
+    - name: Read the LDAP table
+      become: true
+      ansible.builtin.slurp:
+        src: /etc/postfix/LdapAccounts
+      register: postfix_verify_table_content
+
+    - name: Check the proxied LDAP table and its protection
+      ansible.builtin.assert:
+        that:
+          - postfix_verify_maps.stdout == 'proxy:ldap:/etc/postfix/LdapAccounts'
+          - postfix_verify_table.stat.mode == '0640'
+          - postfix_verify_table.stat.gr_name == 'postfix'
+          - "'server_host = ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi' in (postfix_verify_table_content.content | b64decode)"
+          - "'bind_dn = cn=mail,ou=services,dc=example,dc=org' in (postfix_verify_table_content.content | b64decode)"

@@ -1,0 +1,45 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Dovecot is only supported on Debian
+      ansible.builtin.meta: end_host
+      when: ansible_facts.os_family != 'Debian'
+
+    - name: Read the LDAP settings dovecot loads (root reads the secret file)
+      become: true
+      ansible.builtin.command: doveconf -h ldap_uris ldap_auth_dn_password
+      register: dovecot_verify_root
+      changed_when: false
+
+    - name: Read the effective configuration (passdb ldap block)
+      become: true
+      ansible.builtin.command: doveconf -n
+      register: dovecot_verify_conf
+      changed_when: false
+
+    - name: Read the configuration as the virtual mail user (dovecot-lda)
+      become: true
+      ansible.builtin.command: runuser -u vmail -- doveconf -h ldap_uris
+      register: dovecot_verify_vmail
+      changed_when: false
+
+    - name: Stat the LDAP secret file and the legacy ldap.conf
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/dovecot/ldap-secret.conf.ext
+        - /etc/dovecot/ldap.conf
+      register: dovecot_verify_files
+
+    - name: Check the LDAP settings and file protections
+      ansible.builtin.assert:
+        that:
+          - "'ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi' in dovecot_verify_root.stdout_lines"
+          - "'molecule-secret' in dovecot_verify_root.stdout_lines"
+          # dans le bloc passdb ldap, doveconf -n abrege passdb_ldap_bind en bind
+          - dovecot_verify_conf.stdout is search('passdb ldap \\{(?s:.*?)\\n  bind = yes')
+          - dovecot_verify_vmail.stdout == 'ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi'
+          - dovecot_verify_files.results[0].stat.mode == '0600'
+          - not dovecot_verify_files.results[1].stat.exists

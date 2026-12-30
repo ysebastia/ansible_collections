@@ -15,6 +15,12 @@ Configure Postfix
   - [postfix_conf_ldap_account](#postfix_conf_ldap_account)
   - [postfix_conf_main](#postfix_conf_main)
   - [postfix_conf_mainvirtual](#postfix_conf_mainvirtual)
+  - [postfix_ldap_base](#postfix_ldap_base)
+  - [postfix_ldap_bind_dn](#postfix_ldap_bind_dn)
+  - [postfix_ldap_bind_pw](#postfix_ldap_bind_pw)
+  - [postfix_ldap_host](#postfix_ldap_host)
+  - [postfix_ldap_proxy](#postfix_ldap_proxy)
+  - [postfix_ldap_server_host](#postfix_ldap_server_host)
   - [postfix_ldap_tls](#postfix_ldap_tls)
   - [postfix_supported_os](#postfix_supported_os)
   - [postfix_virtual_gid](#postfix_virtual_gid)
@@ -129,6 +135,55 @@ postfix_conf_mainvirtual:
     value: '{{ ansible_facts.domain }}'
   - name: virtual_uid_maps
     value: static:{{ postfix_virtual_uid }}
+```
+
+### postfix_ldap_base
+
+#### Default value
+
+```YAML
+postfix_ldap_base: "{{ ldap_base_people | default('dc=' ~ (ansible_facts.domain |
+  split('.') | join(',dc='))) }}"
+```
+
+### postfix_ldap_bind_dn
+
+#### Default value
+
+```YAML
+postfix_ldap_bind_dn: "{{ ldap_bind_dn | default('') }}"
+```
+
+### postfix_ldap_bind_pw
+
+#### Default value
+
+```YAML
+postfix_ldap_bind_pw: "{{ ldap_bind_pw | default('') }}"
+```
+
+### postfix_ldap_host
+
+#### Default value
+
+```YAML
+postfix_ldap_host: "{{ ldap_host | default('ldap.' ~ ansible_facts.domain) }}"
+```
+
+### postfix_ldap_proxy
+
+#### Default value
+
+```YAML
+postfix_ldap_proxy: false
+```
+
+### postfix_ldap_server_host
+
+#### Default value
+
+```YAML
+postfix_ldap_server_host: '{{ postfix_ldap_host }}'
 ```
 
 ### postfix_ldap_tls

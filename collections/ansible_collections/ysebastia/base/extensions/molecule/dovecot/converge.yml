@@ -11,3 +11,8 @@
         enable_service_dovecot_ldap: true
         enable_service_dovecot_syslog: true
         dovecot_dependencies: true
+        dovecot_ldap_uris: "ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi"
+        dovecot_ldap_bind_dn: cn=mail,ou=services,dc=example,dc=org
+        dovecot_ldap_bind_pw: molecule-secret
+        dovecot_ldap_base: ou=people,dc=example,dc=org
+        dovecot_ldap_passdb_bind: true

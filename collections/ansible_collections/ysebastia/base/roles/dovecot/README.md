@@ -8,6 +8,12 @@ Configure Dovecot
 - [Default Variables](#default-variables)
   - [ansible_action](#ansible_action)
   - [dovecot_global_sieve](#dovecot_global_sieve)
+  - [dovecot_ldap_base](#dovecot_ldap_base)
+  - [dovecot_ldap_bind_dn](#dovecot_ldap_bind_dn)
+  - [dovecot_ldap_bind_pw](#dovecot_ldap_bind_pw)
+  - [dovecot_ldap_host](#dovecot_ldap_host)
+  - [dovecot_ldap_passdb_bind](#dovecot_ldap_passdb_bind)
+  - [dovecot_ldap_uris](#dovecot_ldap_uris)
   - [dovecot_supported_os](#dovecot_supported_os)
   - [dovecot_syslog_facility](#dovecot_syslog_facility)
   - [dovecot_virtual_gid](#dovecot_virtual_gid)
@@ -43,6 +49,55 @@ ansible_action: converge
 
 ```YAML
 dovecot_global_sieve: ''
+```
+
+### dovecot_ldap_base
+
+#### Default value
+
+```YAML
+dovecot_ldap_base: "{{ ldap_base_people | default('dc=' ~ (ansible_facts.domain |
+  split('.') | join(',dc='))) }}"
+```
+
+### dovecot_ldap_bind_dn
+
+#### Default value
+
+```YAML
+dovecot_ldap_bind_dn: "{{ ldap_bind_dn | default('') }}"
+```
+
+### dovecot_ldap_bind_pw
+
+#### Default value
+
+```YAML
+dovecot_ldap_bind_pw: "{{ ldap_bind_pw | default('') }}"
+```
+
+### dovecot_ldap_host
+
+#### Default value
+
+```YAML
+dovecot_ldap_host: "{{ ldap_host | default('ldap.' ~ ansible_facts.domain) }}"
+```
+
+### dovecot_ldap_passdb_bind
+
+#### Default value
+
+```YAML
+dovecot_ldap_passdb_bind: false
+```
+
+### dovecot_ldap_uris
+
+#### Default value
+
+```YAML
+dovecot_ldap_uris: ldap://{{ dovecot_ldap_host }}
 ```
 
 ### dovecot_supported_os

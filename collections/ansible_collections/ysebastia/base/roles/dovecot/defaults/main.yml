@@ -12,3 +12,16 @@ dovecot_supported_os: ["debian"]
 # Sieve script run after the users' own scripts, for every mailbox
 # ({{ dovecot_virtual_mailbox_base }}/globalsieverc). Empty: the file is not managed.
 dovecot_global_sieve: ""
+# LDAP (enable_service_dovecot_ldap). Valeurs par defaut tirees des variables
+# globales ldap_* ; surchargeables par role (compte de liaison propre a dovecot).
+dovecot_ldap_host: "{{ ldap_host | default('ldap.' ~ ansible_facts.domain) }}"
+# URI(s) de l'annuaire. Annuaire sur la meme machine :
+# "ldapi://%2Fvar%2Frun%2Fslapd%2Fldapi" (socket local, sans reseau ni DNS).
+dovecot_ldap_uris: "ldap://{{ dovecot_ldap_host }}"
+dovecot_ldap_bind_dn: "{{ ldap_bind_dn | default('') }}"
+dovecot_ldap_bind_pw: "{{ ldap_bind_pw | default('') }}"
+dovecot_ldap_base: "{{ ldap_base_people | default('dc=' ~ (ansible_facts.domain | split('.') | join(',dc='))) }}"
+# Verification du mot de passe par un bind de l'utilisateur (passdb_ldap_bind) :
+# le compte de liaison n'a pas besoin de lire userPassword. false : dovecot lit le
+# hash (le compte de liaison doit pouvoir lire userPassword).
+dovecot_ldap_passdb_bind: false

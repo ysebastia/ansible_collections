@@ -1,26 +1,30 @@
 ---
-- name: Set Facts
-  ansible.builtin.set_fact:
-    dovecot_ldap_host: "{{ ldap_host | default('ldap' ~ ansible_facts.domain ) }}"
-    dovecot_ldap_bind_dn: "{{ ldap_bind_dn | default('') }}"
-    dovecot_ldap_bind_pw: "{{ ldap_bind_pw | default('') }}"
-    dovecot_ldap_base: "{{ ldap_base_people | default('dc=' ~ ( ansible_facts.domain | split('.') | join('dc='))) }}"
-  no_log: true
-
 - name: Show LDAP configuration
   ansible.builtin.debug:
     msg:
-      - "LDAP host : {{ dovecot_ldap_host }}"
+      - "LDAP URI : {{ dovecot_ldap_uris }}"
       - "LDAP dn : {{ dovecot_ldap_bind_dn }}"
       - "LDAP base : {{ dovecot_ldap_base }}"
+      - "passdb bind : {{ dovecot_ldap_passdb_bind }}"
 
-- name: Configure LDAP virtual account
+# Lu par le processus de configuration (root) seulement : dovecot.conf l'inclut par
+# !include_try, que les processus non root (dovecot-lda) ignorent sans erreur.
+- name: LDAP bind password, readable by root only
   become: true
   ansible.builtin.template:
-    src: templates/etc/dovecot/ldap.conf.j2
-    dest: /etc/dovecot/ldap.conf
+    src: templates/etc/dovecot/ldap-secret.conf.ext.j2
+    dest: /etc/dovecot/ldap-secret.conf.ext
     owner: root
     group: root
-    mode: "0644"
+    mode: "0600"
+  no_log: true
   notify:
     - Restart dovecot
+
+# Fichier de dovecot 2.3 (args de passdb/userdb ldap), inutilise en 2.4 et lisible
+# par tous avec le mot de passe de liaison.
+- name: Remove the legacy LDAP configuration file
+  become: true
+  ansible.builtin.file:
+    path: /etc/dovecot/ldap.conf
+    state: absent
