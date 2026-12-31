@@ -10,4 +10,3 @@ Format : `{S|M|L · P1-3 · contexte}` en fin de première ligne (skill `taches`
 ## Molecule
 
 - [ ] add clean sequence
-- [ ] add verify sequence
