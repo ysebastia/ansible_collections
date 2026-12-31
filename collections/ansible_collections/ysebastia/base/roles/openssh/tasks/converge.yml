@@ -26,6 +26,7 @@
     group: root
     mode: "0600"
     validate: "sshd -t -f %s"
+  register: openssh_dropin_result
   notify:
     - Restart sshd
   tags: security
@@ -37,6 +38,7 @@
     regexp: "^{{ item }}\\s"
     state: absent
   loop: "{{ (openssh_config.keys() | list) + openssh_config_legacy_keys }}"
+  register: openssh_legacy_result
   notify:
     - Restart sshd
   tags: security
@@ -48,5 +50,11 @@
   changed_when: false
   tags: security
 
+# En --check, un changement annonce n'est pas ecrit : sshd -T lirait encore
+# l'ancienne configuration.
 - name: Check the effective configuration
   ansible.builtin.include_tasks: verify.yml
+  when: >-
+    not (ansible_check_mode
+         and (openssh_dropin_result | default({}) is changed
+              or openssh_legacy_result | default({}) is changed))
