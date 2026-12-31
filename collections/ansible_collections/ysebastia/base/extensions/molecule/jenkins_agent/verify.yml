@@ -2,6 +2,7 @@
 - name: Verify
   hosts: all
   gather_facts: true
+  become: true
   tasks:
     - name: Gather the installed packages
       ansible.builtin.package_facts:
@@ -44,6 +45,7 @@
         quiet: true
       vars:
         verify_jenkins_packages: >-
-          {{ ['ant', 'git', 'make', 'pipx', 'wget']
+          {{ ['ant', 'git', 'make', 'wget']
+          + ([] if ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version == '9' else ['pipx'])
           + (['java-21-openjdk-headless'] if ansible_facts.os_family == 'RedHat'
           else ['openjdk-21-jre-headless', 'python3-venv', 'ca-certificates-java']) }}

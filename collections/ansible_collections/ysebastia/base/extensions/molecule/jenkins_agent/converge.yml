@@ -7,3 +7,4 @@
         name: "ysebastia.base.jenkins_agent"
       vars:
         enable_jenkins_agent: true
+        epel_https_proxy: "{{ ansible_facts.env.HTTP_PROXY }}"

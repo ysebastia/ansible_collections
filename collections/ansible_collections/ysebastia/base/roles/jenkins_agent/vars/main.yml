@@ -1,0 +1,4 @@
+---
+# pipx comes from the distribution (EPEL on EL). EPEL 9 no longer ships it.
+jenkins_agent_pipx: >-
+  {{ not (ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version == '9') }}

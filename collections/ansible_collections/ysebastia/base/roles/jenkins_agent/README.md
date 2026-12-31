@@ -9,6 +9,7 @@ Configure jenkins agent
   - [ansible_action](#ansible_action)
   - [enable_jenkins_agent](#enable_jenkins_agent)
   - [enable_jenkins_agent_ssh](#enable_jenkins_agent_ssh)
+  - [jenkins_agent_pipx](#jenkins_agent_pipx)
   - [jenkins_server_ssh_key](#jenkins_server_ssh_key)
 - [Dependencies](#dependencies)
 - [License](#license)
@@ -44,6 +45,16 @@ enable_jenkins_agent: false
 
 ```YAML
 enable_jenkins_agent_ssh: false
+```
+
+### jenkins_agent_pipx
+
+#### Default value
+
+```YAML
+jenkins_agent_pipx: >-
+  {{ not (ansible_facts.os_family == 'RedHat' and ansible_facts.distribution_major_version
+  == '9') }}
 ```
 
 ### jenkins_server_ssh_key

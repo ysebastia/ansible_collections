@@ -1,11 +1,25 @@
 ---
+# pipx is only packaged in EPEL, and EPEL 9 no longer ships it (same limit as
+# develop_python): on EL 9 the agent is installed without pipx.
+- name: Warn that pipx is not available
+  ansible.builtin.debug:
+    msg: >-
+      WARNING: no pipx package for {{ ansible_facts.distribution }}
+      {{ ansible_facts.distribution_major_version }} (EPEL 9 no longer ships it):
+      Jenkins agent installed without pipx.
+  when: not jenkins_agent_pipx | bool
+
+- name: Ensure EPEL repository is configured
+  ansible.builtin.include_role:
+    name: ysebastia.base.repos_epel
+  vars:
+    enable_repositories_epel: true
+    ansible_action: converge
+  when: jenkins_agent_pipx | bool
+
 - name: Ensure packages are installed
   become: true
   ansible.builtin.dnf:
-    name:
-      - ant
-      - git
-      - java-21-openjdk-headless
-      - make
-      - pipx
-      - wget
+    name: >-
+      {{ ['ant', 'git', 'java-21-openjdk-headless', 'make', 'wget']
+         + (['pipx'] if jenkins_agent_pipx | bool else []) }}
