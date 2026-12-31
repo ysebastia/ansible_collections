@@ -1,0 +1,8 @@
+# {{ ansible_managed }}
+[Unit]
+Description=APC UPS metrics for the node_exporter textfile collector
+After=apcupsd.service
+
+[Service]
+Type=oneshot
+ExecStart={{ apcupsd_exporter_script }} --outdir {{ apcupsd_exporter_textfile_dir }}

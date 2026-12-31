@@ -1,0 +1,19 @@
+---
+# Without a UPS: a fake apcaccess (/usr/local/bin) replays a recorded output.
+provisioner:
+  name: ansible
+  playbooks:
+    prepare: prepare.yml
+scenario:
+  test_sequence:
+    - dependency
+    - cleanup
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - cleanup
+    - destroy

@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Refresh the APC UPS metrics every {{ apcupsd_exporter_interval }}s
+
+[Timer]
+OnBootSec={{ apcupsd_exporter_interval }}
+OnUnitActiveSec={{ apcupsd_exporter_interval }}
+
+[Install]
+WantedBy=timers.target

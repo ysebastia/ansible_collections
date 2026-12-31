@@ -1,0 +1,94 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  vars:
+    verify_prom: /var/lib/node_exporter/textfile_collector/apcupsd.prom
+    verify_labels: 'model="Back-UPS RS 1200G",serial="5B0000T00000"'
+  tasks:
+    - name: "Verify apcupsd"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.apcupsd"
+      vars:
+        ansible_action: verify
+        enable_base_apcupsd: true
+
+    - name: Read the timer state
+      become: true
+      ansible.builtin.systemd_service:
+        name: apcupsd-to-prom.timer
+      register: verify_timer
+
+    - name: Read the metrics written at converge
+      become: true
+      ansible.builtin.slurp:
+        src: "{{ verify_prom }}"
+      register: verify_online
+
+    - name: Check the timer and the metrics on mains power
+      vars:
+        verify_content: "{{ verify_online.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - verify_timer.status.ActiveState == 'active'
+          - verify_timer.status.UnitFileState == 'enabled'
+          - ('apcupsd_status_online{' ~ verify_labels ~ ',status="ONLINE"} 1') in verify_content
+          - ('apcupsd_time_left_minutes{' ~ verify_labels ~ ',status="ONLINE"} 123.4') in verify_content
+          - ('apcupsd_battery_charge_percent{' ~ verify_labels ~ ',status="ONLINE"} 100.0') in verify_content
+          - verify_content is search('\napcupsd_exporter_timestamp_seconds \d+\n')
+          # No ITEMP on this model: the gauge is left out.
+          - "'apcupsd_internal_temp_celsius' not in verify_content"
+
+    - name: UPS on battery
+      become: true
+      ansible.builtin.copy:
+        src: apcaccess_onbatt.txt
+        dest: /etc/molecule-apcaccess.txt
+        mode: "0644"
+
+    - name: Generate the metrics on battery
+      become: true
+      ansible.builtin.systemd_service:
+        name: apcupsd-to-prom.service
+        state: started
+
+    - name: Read the metrics on battery
+      become: true
+      ansible.builtin.slurp:
+        src: "{{ verify_prom }}"
+      register: verify_onbatt
+
+    - name: Check the metrics on battery (OnduleurSurBatterie alert)
+      vars:
+        verify_content: "{{ verify_onbatt.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - ('apcupsd_status_online{' ~ verify_labels ~ ',status="ONBATT"} 0') in verify_content
+          - ('apcupsd_time_left_minutes{' ~ verify_labels ~ ',status="ONBATT"} 41.5') in verify_content
+
+    - name: Break apcaccess
+      become: true
+      ansible.builtin.file:
+        path: /etc/molecule-apcaccess.txt
+        state: absent
+
+    # Through systemd as in production: sudo's secure_path (RHEL) has no
+    # /usr/local/bin and would run the real apcaccess.
+    - name: Run the service without apcaccess output
+      become: true
+      ansible.builtin.systemd_service:
+        name: apcupsd-to-prom.service
+        state: started
+      register: verify_broken
+      failed_when: verify_broken is not failed
+
+    - name: Read the metrics after the failure
+      become: true
+      ansible.builtin.slurp:
+        src: "{{ verify_prom }}"
+      register: verify_after_failure
+
+    - name: Check the failure keeps the previous metrics (timestamp no longer moves)
+      ansible.builtin.assert:
+        that:
+          - verify_after_failure.content == verify_onbatt.content

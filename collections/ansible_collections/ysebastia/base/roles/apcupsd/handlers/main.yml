@@ -1,0 +1,18 @@
+---
+- name: Restart apcupsd
+  become: true
+  ansible.builtin.service:
+    name: apcupsd
+    state: restarted
+
+- name: Reload systemd
+  become: true
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+# Oneshot service: "started" runs it once, the timer takes over.
+- name: Generate the UPS metrics
+  become: true
+  ansible.builtin.systemd_service:
+    name: apcupsd-to-prom.service
+    state: started

@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include apcupsd"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.apcupsd"
+      vars:
+        enable_base_apcupsd: true

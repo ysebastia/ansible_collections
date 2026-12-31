@@ -1,0 +1,17 @@
+---
+ansible_action: converge
+enable_base_apcupsd: false
+apcupsd_upscable: usb
+apcupsd_upstype: usb
+apcupsd_device: ""
+apcupsd_netserver: true
+apcupsd_nisport: 3551
+apcupsd_onbatterydelay: 6
+apcupsd_batterylevel: 5
+apcupsd_minutes: 3
+apcupsd_timeout: 0
+# UPS metrics for the node_exporter textfile collector (node_exporter_textfile_directory).
+apcupsd_exporter: true
+apcupsd_exporter_textfile_dir: /var/lib/node_exporter/textfile_collector
+apcupsd_exporter_script: /usr/local/bin/apcupsd_to_prom.py
+apcupsd_exporter_interval: 30

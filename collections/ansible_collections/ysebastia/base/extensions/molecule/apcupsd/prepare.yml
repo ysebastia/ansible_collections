@@ -1,0 +1,29 @@
+---
+- name: Prepare
+  ansible.builtin.import_playbook: ../../../../../../../.config/molecule/prepare.yml
+
+- name: EPEL and a fake apcaccess
+  hosts: all
+  tasks:
+    # apcupsd comes from EPEL on RHEL.
+    - name: Enable EPEL
+      ansible.builtin.include_role:
+        name: ysebastia.base.repos_epel
+      vars:
+        enable_repositories_epel: true
+
+    - name: Recorded apcaccess output
+      become: true
+      ansible.builtin.copy:
+        src: apcaccess_online.txt
+        dest: /etc/molecule-apcaccess.txt
+        mode: "0644"
+
+    - name: Fake apcaccess
+      become: true
+      ansible.builtin.copy:
+        dest: /usr/local/bin/apcaccess
+        mode: "0755"
+        content: |
+          #!/bin/sh
+          exec cat /etc/molecule-apcaccess.txt

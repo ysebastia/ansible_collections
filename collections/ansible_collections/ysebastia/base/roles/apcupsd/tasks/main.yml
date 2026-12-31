@@ -1,0 +1,6 @@
+---
+- name: Configure APCUPSD if enable_base_apcupsd is defined
+  ansible.builtin.include_tasks: "{{ ansible_action }}.yml"
+  when:
+    - enable_base_apcupsd | bool
+    - ansible_action in ['converge', 'cleanup', 'verify']

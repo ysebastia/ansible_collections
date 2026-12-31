@@ -1,0 +1,29 @@
+---
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
+
+- name: Stop and disable apcupsd-to-prom.timer
+  become: true
+  ansible.builtin.systemd_service:
+    name: apcupsd-to-prom.timer
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Remove the metrics script, units and file
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/apcupsd-to-prom.service
+    - /etc/systemd/system/apcupsd-to-prom.timer
+    - "{{ apcupsd_exporter_script }}"
+    - "{{ apcupsd_exporter_textfile_dir }}/apcupsd.prom"
+  notify: Reload systemd
+
+- name: Remove apcupsd
+  become: true
+  ansible.builtin.package:
+    name: apcupsd
+    state: absent

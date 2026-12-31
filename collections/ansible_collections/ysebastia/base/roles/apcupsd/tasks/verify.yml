@@ -1,0 +1,23 @@
+---
+- name: Read the apcupsd service and timer states
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+  loop: "{{ ['apcupsd.service'] + (['apcupsd-to-prom.timer'] if apcupsd_exporter | bool else []) }}"
+  register: apcupsd_verify_units
+
+- name: Read apcupsd.conf
+  become: true
+  ansible.builtin.slurp:
+    src: /etc/apcupsd/apcupsd.conf
+  register: apcupsd_verify_conf
+
+- name: Check the services and the configuration
+  vars:
+    apcupsd_verify_content: "{{ apcupsd_verify_conf.content | b64decode }}"
+  ansible.builtin.assert:
+    that:
+      - apcupsd_verify_units.results | map(attribute='status.ActiveState') | unique == ['active']
+      - apcupsd_verify_units.results | map(attribute='status.UnitFileState') | unique == ['enabled']
+      - ('MINUTES ' ~ apcupsd_minutes) in apcupsd_verify_content
+      - ('NISPORT ' ~ apcupsd_nisport) in apcupsd_verify_content

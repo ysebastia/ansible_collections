@@ -1,0 +1,34 @@
+---
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
+
+# EL 9: libusb (libusb-0.1.so.4, needed by apcupsd) does not require libusbx
+# (libusb-1.0.so.0): apcupsd exits with status 127 on a minimal install.
+# On EL, apcupsd comes from EPEL (ysebastia.base.repos_epel).
+- name: Install apcupsd
+  become: true
+  ansible.builtin.package:
+    name: "{{ ['apcupsd'] + (['libusbx'] if ansible_facts.os_family == 'RedHat'
+      and ansible_facts.distribution_major_version == '9' else []) }}"
+    state: present
+
+- name: Configure apcupsd.conf
+  become: true
+  ansible.builtin.template:
+    src: etc/apcupsd.conf.j2
+    dest: /etc/apcupsd/apcupsd.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apcupsd
+
+- name: Ensure apcupsd is running and enabled at boot
+  become: true
+  ansible.builtin.service:
+    name: apcupsd
+    state: started
+    enabled: true
+
+- name: UPS metrics for node_exporter
+  ansible.builtin.include_tasks: exporter.yml
+  when: apcupsd_exporter | bool

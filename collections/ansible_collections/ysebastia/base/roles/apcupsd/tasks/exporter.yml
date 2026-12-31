@@ -1,0 +1,44 @@
+---
+- name: Create the textfile collector directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ apcupsd_exporter_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy apcupsd_to_prom.py
+  become: true
+  ansible.builtin.copy:
+    src: apcupsd_to_prom.py
+    dest: "{{ apcupsd_exporter_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Generate the UPS metrics
+
+- name: Deploy the apcupsd-to-prom units
+  become: true
+  ansible.builtin.template:
+    src: "etc/systemd/system/{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - apcupsd-to-prom.service
+    - apcupsd-to-prom.timer
+  notify:
+    - Reload systemd
+    - Generate the UPS metrics
+
+- name: Reload systemd before enabling the timer
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure apcupsd-to-prom.timer is running and enabled at boot
+  become: true
+  ansible.builtin.systemd_service:
+    name: apcupsd-to-prom.timer
+    state: started
+    enabled: true
