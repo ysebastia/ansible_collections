@@ -46,6 +46,41 @@ if [ -z "${disks}" ]; then
         exit 1
 fi
 
+# A leftover snapshot holds old data (or belongs to a backup still running) :
+# refuse it, before stopping the guest.
+leftover=0
+for l in ${disks}
+do
+        vg=$(echo "${l}" | awk -F '/' '{print $3}')
+        lv=$(echo "${l}" | awk -F '/' '{print $4}'|sed "s/'//g")
+        if lvs "${vg}/${lv}${SNAP_SUFFIX}" &> /dev/null; then
+                echo "$(date) : snapshot ${vg}/${lv}${SNAP_SUFFIX} already exists"
+                echo "if no backup is running : lvremove ${vg}/${lv}${SNAP_SUFFIX}"
+                leftover=1
+        fi
+done
+if [ "${leftover}" -eq 1 ]; then
+        echo "$(date) : aborting backup of ${guest} (leftover snapshot)"
+        exit 1
+fi
+
+# Snapshots created by this run, removed on exit whatever the reason.
+snapshots=()
+# shellcheck disable=SC2329  # called by trap
+remove_snapshots() {
+        local status=$? snap
+        for snap in "${snapshots[@]}"
+        do
+                echo "$(date) : removing snapshot ${snap}"
+                if ! lvremove -f "${snap}" > /dev/null; then
+                        echo "$(date) : FAILED removal of ${snap}"
+                        status=1
+                fi
+        done
+        exit "${status}"
+}
+trap remove_snapshots EXIT
+
 was_running=0
 if [ "$(virsh domstate "${guest}")" == "running" ]; then
         was_running=1
@@ -70,8 +105,9 @@ do
         vg=$(echo "${l}" | awk -F '/' '{print $3}')
         lv=$(echo "${l}" | awk -F '/' '{print $4}'|sed "s/'//g")
         echo "$(date) : snapshot ${lv}${SNAP_SUFFIX}"
-        lvcreate -s -n "${lv}${SNAP_SUFFIX}" -l "${SNAP_SIZE}" "/dev/${vg}/${lv}" &> /dev/null
-        if [ ! -e "/dev/${vg}/${lv}${SNAP_SUFFIX}" ]; then
+        if lvcreate -s -n "${lv}${SNAP_SUFFIX}" -l "${SNAP_SIZE}" "/dev/${vg}/${lv}" > /dev/null; then
+                snapshots+=("${vg}/${lv}${SNAP_SUFFIX}")
+        else
                 echo "$(date) : FAILED snapshot ${lv}${SNAP_SUFFIX}"
                 snap_ok=0
         fi
@@ -105,8 +141,6 @@ do
         if [ -n "${used}" ]; then
                 echo "$(date) : snapshot ${lv}${SNAP_SUFFIX} filled at ${used}% (before removal)"
         fi
-        echo "$(date) : removing snapshot ${lv}${SNAP_SUFFIX}"
-        lvremove -f "${snap}" &> /dev/null
         echo ""
 done
 cp -f "/tmp/${guest}.xml" "${DIR}/${guest}.xml"
