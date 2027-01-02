@@ -1,0 +1,23 @@
+---
+# The NFS client package and the local directories are kept: other mounts may use
+# them, and the directories may hold data.
+- name: Unmount the NFS volumes and remove them from /etc/fstab
+  become: true
+  ansible.posix.mount:
+    path: "{{ item.path }}"
+    state: absent_from_fstab
+  loop: "{{ nfs_client_mount }}"
+
+- name: Unmount the NFS volumes
+  become: true
+  ansible.posix.mount:
+    path: "{{ item.path }}"
+    state: unmounted
+  loop: "{{ nfs_client_mount }}"
+
+- name: Remove the NFSv4 UID mapping users
+  become: true
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    state: absent
+  loop: "{{ nfs_client_usermap }}"

@@ -1,0 +1,7 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include nfs_client"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.nfs_client"

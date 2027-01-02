@@ -1,0 +1,13 @@
+---
+ansible_action: converge
+enable_base_nfs_client: false
+# Local directories: [{path, mode, owner (root), group (root)}]. A directory that is
+# also a mount point is set again once mounted (ownership of the share root).
+nfs_client_directory: []
+# NFS mounts: [{src, path, opts (nfs_client_mount_opts)}]
+nfs_client_mount: []
+nfs_client_mount_opts: _netdev,rw,nfsvers=4,async,nofail,x-systemd.mount-timeout=30s,x-systemd.after=network-online.target
+# "mounted", or "present" to write /etc/fstab only (no NFS server reachable).
+nfs_client_mount_state: mounted
+# System users for NFSv4 UID mapping: [{name, uid}]
+nfs_client_usermap: []

@@ -1,0 +1,40 @@
+---
+# No NFS server: the mounts are written to /etc/fstab only (nfs_client_mount_state).
+provisioner:
+  name: ansible
+  inventory:
+    group_vars:
+      all:
+        enable_base_nfs_client: true
+        nfs_client_mount_state: present
+        nfs_client_usermap:
+          - name: molecule-nfs
+            uid: 60500
+        nfs_client_directory:
+          - path: /opt/nfs
+            mode: "0755"
+          - path: /opt/nfs/data
+            mode: "0770"
+            owner: molecule-nfs
+            group: root
+          - path: /opt/nfs/backup
+            mode: "0750"
+        nfs_client_mount:
+          - src: 192.0.2.4:/volume1/data
+            path: /opt/nfs/data
+          - src: 192.0.2.4:/volume1/backup
+            path: /opt/nfs/backup
+            opts: _netdev,ro,nfsvers=4.1,nofail
+scenario:
+  test_sequence:
+    - dependency
+    - cleanup
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - cleanup
+    - destroy

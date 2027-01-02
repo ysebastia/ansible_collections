@@ -1,0 +1,33 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: "Verify nfs_client"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.nfs_client"
+      vars:
+        ansible_action: verify
+
+    - name: Read /etc/fstab
+      ansible.builtin.slurp:
+        src: /etc/fstab
+      register: verify_fstab
+
+    - name: Check the mount options (default and per mount)
+      vars:
+        verify_content: "{{ verify_fstab.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - verify_content is search('192.0.2.4:/volume1/data /opt/nfs/data nfs _netdev,rw,nfsvers=4,async,nofail,')
+          - verify_content is search('192.0.2.4:/volume1/backup /opt/nfs/backup nfs _netdev,ro,nfsvers=4.1,nofail ')
+
+    - name: Read the mapped directory
+      ansible.builtin.stat:
+        path: /opt/nfs/data
+      register: verify_data
+
+    - name: Check the owner of the mapped directory
+      ansible.builtin.assert:
+        that:
+          - verify_data.stat.pw_name == 'molecule-nfs'

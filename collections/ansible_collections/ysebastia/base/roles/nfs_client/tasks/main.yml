@@ -1,0 +1,6 @@
+---
+- name: Configure NFS client if enable_base_nfs_client is defined
+  ansible.builtin.include_tasks: "{{ ansible_action }}.yml"
+  when:
+    - enable_base_nfs_client | bool
+    - ansible_action in ['converge', 'cleanup', 'verify']

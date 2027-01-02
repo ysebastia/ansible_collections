@@ -1,0 +1,46 @@
+---
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
+
+- name: Read the installed packages
+  ansible.builtin.package_facts:
+
+- name: Read the NFSv4 UID mapping users
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ item.name }}"
+  loop: "{{ nfs_client_usermap }}"
+  register: nfs_client_verify_users
+
+- name: Read the NFS directories
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop: "{{ nfs_client_directory }}"
+  register: nfs_client_verify_dirs
+
+- name: Read /etc/fstab
+  ansible.builtin.slurp:
+    src: /etc/fstab
+  register: nfs_client_verify_fstab
+
+- name: Read the mounted file systems
+  ansible.builtin.slurp:
+    src: /proc/mounts
+  register: nfs_client_verify_mounts
+
+- name: Check the package, users, directories and mounts
+  vars:
+    nfs_client_verify_fstab_lines: "{{ (nfs_client_verify_fstab.content | b64decode).splitlines() | select('match', '^[^#\\s]') | map('split') | list }}"
+    nfs_client_verify_mounted: "{{ (nfs_client_verify_mounts.content | b64decode).splitlines() | map('split') | map(attribute=1) | list }}"
+  ansible.builtin.assert:
+    that:
+      - nfs_client_package in ansible_facts.packages
+      - nfs_client_verify_users.results | map(attribute='ansible_facts.getent_passwd')
+        | map('dict2items') | map('first') | map(attribute='value') | map(attribute=1) | map('int') | list
+        == nfs_client_usermap | map(attribute='uid') | map('int') | list
+      - nfs_client_verify_dirs.results | map(attribute='stat.isdir') | reject | list == []
+      - nfs_client_verify_dirs.results | map(attribute='stat.mode') | list
+        == nfs_client_directory | map(attribute='mode') | list
+      - nfs_client_mount | map(attribute='path') | difference(nfs_client_verify_fstab_lines | map(attribute=1)) == []
+      - nfs_client_mount_state != 'mounted'
+        or nfs_client_mount | map(attribute='path') | difference(nfs_client_verify_mounted) == []

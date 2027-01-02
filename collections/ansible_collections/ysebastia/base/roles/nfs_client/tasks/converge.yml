@@ -1,0 +1,52 @@
+---
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
+
+- name: Install NFS client
+  become: true
+  ansible.builtin.package:
+    name: "{{ nfs_client_package }}"
+    state: present
+
+- name: Create users for NFSv4 UID mapping
+  become: true
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    uid: "{{ item.uid }}"
+    create_home: false
+    shell: /sbin/nologin
+    system: true
+  loop: "{{ nfs_client_usermap }}"
+
+- name: NFS directories
+  become: true
+  ansible.builtin.file:
+    state: directory
+    path: "{{ item.path }}"
+    mode: "{{ item.mode }}"
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+  loop: "{{ nfs_client_directory }}"
+
+- name: Mount NFS volumes
+  become: true
+  ansible.posix.mount:
+    src: "{{ item.src }}"
+    path: "{{ item.path }}"
+    opts: "{{ item.opts | default(nfs_client_mount_opts) }}"
+    state: "{{ nfs_client_mount_state }}"
+    fstype: nfs
+  loop: "{{ nfs_client_mount }}"
+
+# Once mounted, the share root hides the local mount point (d--------- on a new
+# Synology share): set it again.
+- name: NFS directories ownership once mounted
+  become: true
+  ansible.builtin.file:
+    state: directory
+    path: "{{ item.path }}"
+    mode: "{{ item.mode }}"
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+  loop: "{{ nfs_client_directory }}"
+  when: item.path in (nfs_client_mount | map(attribute='path'))
