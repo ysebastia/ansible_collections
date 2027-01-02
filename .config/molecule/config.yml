@@ -7,7 +7,6 @@ provisioner:
       remote_tmp: /tmp
       collections_path: ${ANSIBLE_COLLECTIONS_PATH}
       interpreter_python: auto_silent
-      callback_whitelist: profile_tasks, timer, yaml
     ssh_connection:
       pipelining: false
   inventory:
