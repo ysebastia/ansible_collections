@@ -1,0 +1,34 @@
+---
+- name: Deploy ssh-sleep-inhibit.sh script
+  become: true
+  ansible.builtin.copy:
+    src: ssh-sleep-inhibit.sh
+    dest: /usr/local/bin/ssh-sleep-inhibit.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy ssh-sleep-inhibit-check service and timer
+  become: true
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: /etc/systemd/system/{{ item }}
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - ssh-sleep-inhibit-check.service
+    - ssh-sleep-inhibit-check.timer
+  register: ssh_sleep_inhibit_units
+  notify: Restart ssh-sleep-inhibit-check.timer
+
+# In --check mode the units are not written: on a first deployment systemd
+# cannot find them yet.
+- name: Enable and start ssh-sleep-inhibit-check.timer
+  when: not (ansible_check_mode and ssh_sleep_inhibit_units is changed)
+  become: true
+  ansible.builtin.systemd_service:
+    name: ssh-sleep-inhibit-check.timer
+    state: started
+    enabled: true
+    daemon_reload: "{{ ssh_sleep_inhibit_units is changed }}"

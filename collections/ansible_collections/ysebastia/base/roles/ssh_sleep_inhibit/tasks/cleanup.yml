@@ -1,0 +1,27 @@
+---
+- name: Stop and disable ssh-sleep-inhibit-check.timer
+  become: true
+  ansible.builtin.systemd_service:
+    name: ssh-sleep-inhibit-check.timer
+    state: stopped
+    enabled: false
+  failed_when: false
+
+# Transient unit started by the script while an SSH session is open.
+- name: Release the sleep lock
+  become: true
+  ansible.builtin.systemd_service:
+    name: ssh-sleep-inhibit-lock.service
+    state: stopped
+  failed_when: false
+
+- name: Remove the script and units
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/ssh-sleep-inhibit-check.service
+    - /etc/systemd/system/ssh-sleep-inhibit-check.timer
+    - /usr/local/bin/ssh-sleep-inhibit.sh
+  notify: Reload systemd

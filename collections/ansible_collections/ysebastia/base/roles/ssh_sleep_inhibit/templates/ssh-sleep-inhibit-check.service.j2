@@ -1,0 +1,6 @@
+[Unit]
+Description=Check active SSH sessions and inhibit sleep if needed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/ssh-sleep-inhibit.sh

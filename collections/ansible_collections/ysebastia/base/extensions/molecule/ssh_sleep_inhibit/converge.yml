@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include ssh_sleep_inhibit"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.ssh_sleep_inhibit"
+      vars:
+        enable_base_ssh_sleep_inhibit: true

@@ -1,0 +1,29 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: "Verify ssh_sleep_inhibit"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.ssh_sleep_inhibit"
+      vars:
+        ansible_action: verify
+        enable_base_ssh_sleep_inhibit: true
+
+    # No remote session in the container: the check succeeds and takes no lock.
+    - name: Run the check once
+      become: true
+      ansible.builtin.systemd_service:
+        name: ssh-sleep-inhibit-check.service
+        state: started
+
+    - name: Read the lock state
+      become: true
+      ansible.builtin.systemd_service:
+        name: ssh-sleep-inhibit-lock.service
+      register: verify_lock
+
+    - name: Check no sleep lock is held
+      ansible.builtin.assert:
+        that:
+          - verify_lock.status.ActiveState != 'active'

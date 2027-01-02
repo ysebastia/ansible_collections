@@ -1,0 +1,9 @@
+[Unit]
+Description=Run ssh-sleep-inhibit-check.service periodically
+
+[Timer]
+OnBootSec={{ ssh_sleep_inhibit_interval_sec }}
+OnUnitActiveSec={{ ssh_sleep_inhibit_interval_sec }}
+
+[Install]
+WantedBy=timers.target
