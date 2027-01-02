@@ -4,10 +4,12 @@
 // ~/.ansible d'une commande a l'autre sans que find . le parcoure),
 // variables ANSIBLE_* transmises, proxy fourni par containers.conf.
 // La commande passe par une variable : pas de souci de quotes.
+// --timeout : conteneur bloque arrete apres 30 min, pour rendre l'executeur (pas de
+// delai global : il compterait l'attente en file pendant molecule).
 def podman(String image, String cmd) {
   withEnv(["PODMAN_IMAGE=${image}", "PODMAN_CMD=${cmd}"]) {
     sh '''mkdir -p "$WORKSPACE@tmp/home"
-      podman run --rm --user 0:0 -v "$WORKSPACE:/work:Z" -v "$WORKSPACE@tmp/home:/podman-home:Z" \\
+      podman run --rm --timeout 1800 --user 0:0 -v "$WORKSPACE:/work:Z" -v "$WORKSPACE@tmp/home:/podman-home:Z" \\
       -w /work -e HOME=/podman-home \\
       --env 'ANSIBLE_*' --entrypoint /bin/sh "$PODMAN_IMAGE" -c "$PODMAN_CMD"'''
   }
@@ -32,21 +34,21 @@ def controle(String image, String cmd, String journal, String alertes) {
 // "~/.ansible/collections" against the workspace (a literal "~" directory,
 // always empty), and requirements.yml is not at the root of the workspace.
 def ansiblelint(quality) {
-  podman('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-galaxy collection install -r collections/ansible_collections/ysebastia/base/requirements.yml --ignore-certs --collections-path "$HOME/.ansible/collections"')
-  podman('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-galaxy collection list')
-  controle('docker.io/ysebastia/ansible-lint:26.6.0', 'ansible-lint -p', 'ansible-lint.txt', '2')
+  podman('docker.io/ysebastia/ansible-lint:26.11.1', 'ansible-galaxy collection install -r collections/ansible_collections/ysebastia/base/requirements.yml --ignore-certs --collections-path "$HOME/.ansible/collections"')
+  podman('docker.io/ysebastia/ansible-lint:26.11.1', 'ansible-galaxy collection list')
+  controle('docker.io/ysebastia/ansible-lint:26.11.1', 'ansible-lint -p', 'ansible-lint.txt', '2')
   recordIssues enabledForFailure: true, qualityGates: [[threshold: quality, type: 'TOTAL', unstable: false]],  tools: [ansibleLint(id: 'ansibleLint', name: 'Ansible Lint', pattern: 'ansible-lint.txt')]
   archiveArtifacts artifacts: 'ansible-lint.txt', followSymlinks: false
   sh 'rm ansible-lint.txt'
 }
 def checkov() {
-  podman('docker.io/ysebastia/checkov:3.2.495', 'checkov --soft-fail --directory . -o junitxml --output-file-path build/checkov --skip-download')
+  podman('docker.io/ysebastia/checkov:3.4.16', 'checkov --soft-fail --directory . -o junitxml --output-file-path build/checkov --skip-download')
   recordIssues enabledForFailure: true, tools: [junitParser(id: 'checkov', name: 'Checkov', pattern: 'build/checkov/results_junitxml.xml')]
   archiveArtifacts artifacts: 'build/checkov/results_junitxml.xml', followSymlinks: false
   sh 'rm build/checkov/results_junitxml.xml'
 }
 def cloc() {
-  podman('docker.io/ysebastia/cloc:2.06', 'cloc --by-file --xml --fullpath --not-match-d="(build|vendor)" --out=cloc.xml ./')
+  podman('docker.io/ysebastia/cloc:2.12', 'cloc --by-file --xml --fullpath --not-match-d="(build|vendor)" --out=cloc.xml ./')
   sloccountPublish encoding: '', pattern: 'cloc.xml'
   archiveArtifacts artifacts: 'cloc.xml', followSymlinks: false
   sh 'rm cloc.xml'
@@ -70,6 +72,8 @@ pipeline {
   agent none
   options {
     ansiColor('xterm')
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    disableConcurrentBuilds()
   }
   environment {
     ANSIBLE_COLLECTIONS_PATH = "~/.ansible/collections/:/usr/share/ansible/collections/:../../../../../../../collections/"
@@ -121,7 +125,10 @@ pipeline {
     stage('Molecule') {
       agent { label 'rhel' }
       steps {
+        // Campagne complete : environ 7 h sur worker.
+        timeout(time: 12, unit: 'HOURS') {
           sh 'bash ./molecule.bash'
+        }
       }
       post { always { cleanWs() } }
     }
