@@ -1,0 +1,23 @@
+---
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
+
+- name: Update Debian family
+  when: ansible_facts.os_family == 'Debian'
+  become: true
+  ansible.builtin.apt:
+    name: "*"
+    state: latest # noqa package-latest
+    update_cache: true
+    autoremove: true
+    autoclean: true
+    clean: true
+    purge: true
+
+- name: Update RedHat family
+  when: ansible_facts.os_family == 'RedHat'
+  become: true
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest # noqa package-latest
+    update_cache: true

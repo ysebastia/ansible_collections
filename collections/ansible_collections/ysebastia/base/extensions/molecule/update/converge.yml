@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  tasks:
+    - name: "Include update"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.update"
+      vars:
+        enable_base_update: true

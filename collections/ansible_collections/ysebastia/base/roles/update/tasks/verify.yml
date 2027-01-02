@@ -1,0 +1,28 @@
+---
+- name: Facts
+  ansible.builtin.include_tasks: facts.yml
+
+# dnf check-update: rc 100 when updates are pending.
+- name: List pending updates (RedHat family)
+  when: ansible_facts.os_family == 'RedHat'
+  become: true
+  ansible.builtin.command: dnf -q check-update
+  register: update_verify_dnf
+  changed_when: false
+  check_mode: false
+  failed_when: update_verify_dnf.rc not in [0, 100]
+
+# Simulation (-s): reads only, nothing is installed.
+- name: List pending updates (Debian family)
+  when: ansible_facts.os_family == 'Debian'
+  ansible.builtin.command: apt-get -s -o Debug::NoLocking=1 dist-upgrade # noqa command-instead-of-module
+  register: update_verify_apt
+  changed_when: false
+  check_mode: false
+
+- name: Check no update is pending
+  ansible.builtin.assert:
+    that:
+      - update_verify_dnf.rc | default(0) == 0
+      - update_verify_apt.stdout | default('') is not search('^Inst ', multiline=True)
+    fail_msg: "Pending updates: {{ update_verify_dnf.stdout | default(update_verify_apt.stdout | default('')) }}"

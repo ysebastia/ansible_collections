@@ -1,0 +1,11 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: "Verify update"
+      ansible.builtin.include_role:
+        name: "ysebastia.base.update"
+      vars:
+        ansible_action: verify
+        enable_base_update: true

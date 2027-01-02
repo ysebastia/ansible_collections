@@ -1,0 +1,10 @@
+---
+# Nothing to remove: the role has no cleanup action.
+- name: Cleanup
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Wait for connection
+      ansible.builtin.wait_for_connection:
+        timeout: 10
+      failed_when: false
